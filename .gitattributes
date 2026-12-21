@@ -1,0 +1,14 @@
+# Mọi tệp văn bản dùng LF trong repo, kể cả khi làm trên Windows.
+* text=auto eol=lf
+
+*.bat     text eol=crlf
+*.ps1     text eol=crlf
+
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.gif     binary
+*.pdf     binary
+*.ico     binary
+
+uv.lock   linguist-generated=true

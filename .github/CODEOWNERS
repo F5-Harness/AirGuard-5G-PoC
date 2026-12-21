@@ -1,0 +1,34 @@
+# Ai sở hữu phần nào thì được GitHub tự gửi yêu cầu review khi có PR chạm vào phần đó.
+# Dòng viết sau ghi đè dòng viết trước. PR cần 1 người duyệt bất kỳ (không bắt buộc
+# phải là chủ mô-đun), để chủ mô-đun vẫn mở PR cho chính mô-đun của mình được.
+
+# Mặc định: DevOps
+*                           @ThachTheStone
+
+# V1: bộ sinh kênh H[k, m]. CHƯA CHỐT người phụ trách, tạm để DevOps.
+# Khi chốt, thay @ThachTheStone ở 2 dòng dưới bằng tài khoản của V1.
+/src/airguard/channel/      @ThachTheStone
+/tests/test_channel_*       @ThachTheStone
+
+# Khuyên: DSP và tracker
+/src/airguard/dsp/          @PasserineVKK
+/src/airguard/tracker/      @PasserineVKK
+/tests/test_dsp_*           @PasserineVKK
+/tests/test_tracker_*       @PasserineVKK
+
+# V2: geofence và app Streamlit
+/src/airguard/geofence/     @pd-phuc
+/tests/test_geofence_*      @pd-phuc
+/app/                       @pd-phuc
+/data/geo/                  @pd-phuc
+
+# DevOps: io, eval và hạ tầng
+/src/airguard/io/           @ThachTheStone
+/src/airguard/eval/         @ThachTheStone
+/tests/test_io_*            @ThachTheStone
+/tests/test_eval_*          @ThachTheStone
+/.github/                   @ThachTheStone
+/pyproject.toml             @ThachTheStone
+/uv.lock                    @ThachTheStone
+/Makefile                   @ThachTheStone
+/Dockerfile                 @ThachTheStone

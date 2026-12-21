@@ -1,0 +1,9 @@
+# Kịch bản S3: chỉ ghi những khóa khác với config/base.yaml.
+scenario:
+  id: S3
+  name: "S3"
+  description: "TODO: mô tả kịch bản S3"
+
+# Ví dụ ghi đè một khóa trong base.yaml:
+# run:
+#   seed: 11

@@ -1,0 +1,9 @@
+# Kịch bản S2: chỉ ghi những khóa khác với config/base.yaml.
+scenario:
+  id: S2
+  name: "S2"
+  description: "TODO: mô tả kịch bản S2"
+
+# Ví dụ ghi đè một khóa trong base.yaml:
+# run:
+#   seed: 11

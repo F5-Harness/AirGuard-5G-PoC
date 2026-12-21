@@ -1,0 +1,9 @@
+# Kịch bản S4: chỉ ghi những khóa khác với config/base.yaml.
+scenario:
+  id: S4
+  name: "S4"
+  description: "TODO: mô tả kịch bản S4"
+
+# Ví dụ ghi đè một khóa trong base.yaml:
+# run:
+#   seed: 11

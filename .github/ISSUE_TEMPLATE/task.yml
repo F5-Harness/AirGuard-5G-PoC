@@ -1,0 +1,32 @@
+name: Công việc
+description: Một việc cần làm trong sprint (tính năng, thí nghiệm, tài liệu)
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Mô-đun
+      options: [channel, dsp, tracker, geofence, io, eval, app, infra / DevOps, khác]
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Mục tiêu
+      description: Việc này giải quyết gì? Đầu vào, đầu ra là gì?
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Tiêu chí hoàn thành
+      description: Khi nào thì coi là xong? Có test hay số liệu nào cần đạt?
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Ghi chú
+      description: Tài liệu, công thức, phụ thuộc vào issue khác (#...)

@@ -1,0 +1,31 @@
+name: Báo lỗi
+description: Code chạy sai, test đỏ, CI hỏng, kết quả bất thường
+labels: [bug]
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Mô-đun
+      options: [channel, dsp, tracker, geofence, io, eval, app, infra / DevOps, chưa rõ]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Chuyện gì xảy ra
+      description: Mong đợi gì, thực tế ra gì
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Cách tái hiện
+      description: Lệnh, kịch bản, seed, commit. Ví dụ make run SCENARIO=S2 SEED=7 tại commit abc123
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log / traceback
+      render: text

@@ -1,0 +1,81 @@
+[project]
+name = "airguard"
+version = "0.1.0"
+description = "AirGuard 5G PoC: phát hiện, theo dõi mục tiêu bay bằng tín hiệu 5G và cảnh báo vùng cấm quanh sân bay Tân Sơn Nhất"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "numpy>=2.4.6",
+    "pyyaml>=6.0.5",
+    "scipy>=1.17.1",
+]
+
+[project.scripts]
+airguard = "airguard.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+]
+app = [
+    "streamlit>=1.68.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.uv]
+# `uv sync` cài cả nhóm dev; nhóm app (Streamlit) chỉ cài khi cần: `uv sync --group app`
+default-groups = ["dev"]
+
+# ---------------------------------------------------------------- ruff ----
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "app"]
+
+[tool.ruff.lint]
+select = [
+  "E",   # pycodestyle
+  "W",
+  "F",   # pyflakes
+  "I",   # isort
+  "B",   # bugbear
+  "UP",  # pyupgrade
+  "SIM", # simplify
+  "NPY", # numpy
+  "RUF",
+]
+ignore = [
+  "E501",   # độ dài dòng đã do `ruff format` lo
+  "RUF001", # cho phép tiếng Việt trong chuỗi, docstring, comment
+  "RUF002",
+  "RUF003",
+]
+
+[tool.ruff.format]
+line-ending = "lf"
+
+# -------------------------------------------------------------- pytest ----
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--import-mode=importlib"]
+markers = [
+  "slow: kiểm thử chạy lâu (Monte Carlo, kịch bản dài)",
+  "perf: kiểm thử hiệu năng (thời gian xử lý mỗi CPI)",
+]
+
+[tool.coverage.run]
+source = ["airguard"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+exclude_also = ["if __name__ == .__main__.:"]

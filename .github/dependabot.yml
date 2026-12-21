@@ -1,0 +1,21 @@
+# Gom các bản cập nhật thành một PR mỗi tuần để đỡ nhiễu trong dự án ngắn.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    labels: [dependencies, module:infra]
+    groups:
+      python:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [dependencies, module:infra]
+    groups:
+      actions:
+        patterns: ["*"]

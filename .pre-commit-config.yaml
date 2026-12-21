@@ -1,0 +1,34 @@
+# Cài một lần bằng `make setup`; sau đó hook tự chạy mỗi lần `git commit`.
+# Chạy tay trên toàn repo (CI cũng chạy đúng lệnh này): `make lint`
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        # --enforce-all để CI cũng bắt được tệp lớn, không chỉ tệp vừa `git add`
+        args: ["--maxkb=1024", "--enforce-all"]
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+
+  # ruff lấy từ uv.lock, nên phiên bản ở máy, ở hook và ở CI luôn trùng nhau
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --frozen ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --frozen ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
