@@ -2,10 +2,11 @@
 UV       ?= uv
 SCENARIO ?= S1
 SEED     ?= 7
+SCENARIOS ?= S1 S2 S3 S4
 IMAGE    ?= airguard-poc
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lock test cov lint fmt run app docker clean
+.PHONY: help setup lock test cov lint fmt check run app docker clean
 
 help:
 	@echo "make setup   - cai Python 3.11, thu vien (uv.lock) va hook pre-commit"
@@ -13,6 +14,7 @@ help:
 	@echo "make cov     - pytest kem bao cao do phu"
 	@echo "make lint    - chay toan bo kiem tra nhu CI (ruff, tep lon, yaml...)"
 	@echo "make fmt     - tu sua loi lint va dinh dang code"
+	@echo "make check   - lint + test + chay S1..S4 (truoc khi mo PR sua pipeline/config)"
 	@echo "make run     - chay pipeline: make run SCENARIO=S1 SEED=7"
 	@echo "make app     - chay Streamlit tai http://localhost:8501"
 	@echo "make lock    - cap nhat uv.lock sau khi sua pyproject.toml"
@@ -38,6 +40,10 @@ lint:
 fmt:
 	$(UV) run ruff check --fix .
 	$(UV) run ruff format .
+
+# `&&` chạy được cả trong sh lẫn cmd của Windows
+check: lint test
+	$(foreach s,$(SCENARIOS),$(UV) run python -m airguard --scenario $(s) --seed $(SEED) &&) echo check OK
 
 run:
 	$(UV) run python -m airguard --scenario $(SCENARIO) --seed $(SEED)

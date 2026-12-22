@@ -11,6 +11,7 @@ Cần cài [uv](https://docs.astral.sh/uv/getting-started/installation/) và `ma
 ```bash
 git clone https://github.com/F5-Harness/AirGuard-5G-PoC.git
 cd AirGuard-5G-PoC
+git switch dev    # làm việc trên dev; main chỉ nhận bản phát hành
 make setup        # cài Python 3.11, thư viện theo uv.lock và git hook pre-commit
 make test         # chạy pytest
 make run          # chạy pipeline với kịch bản S1, seed 7
@@ -23,6 +24,7 @@ make app          # mở giao diện Streamlit tại http://localhost:8501
 | `make test` | Chạy kiểm thử | `uv run pytest` |
 | `make cov` | Kiểm thử kèm báo cáo độ phủ | `uv run pytest --cov --cov-report=term-missing` |
 | `make lint` | Chạy toàn bộ kiểm tra như CI (ruff, tệp lớn, YAML...) | `uv run pre-commit run --all-files` |
+| `make check` | Trước khi mở PR sửa pipeline hay config: lint, test, chạy S1–S4 | Ba lệnh trên, rồi `uv run python -m airguard --scenario S1 --seed 7` cho từng S1..S4 |
 | `make fmt` | Tự sửa lỗi lint và định dạng code | `uv run ruff check --fix .` rồi `uv run ruff format .` |
 | `make run SCENARIO=S2 SEED=1` | Chạy một kịch bản | `uv run python -m airguard --scenario S2 --seed 1` |
 | `make app` | Chạy Streamlit | `uv run --group app streamlit run app/streamlit_app.py` |
@@ -60,11 +62,14 @@ cfg = load_scenario("S1")  # base.yaml đã được gộp với scenarios/S1.ya
 
 ## Quy trình làm việc
 
-Đọc [CONTRIBUTING.md](CONTRIBUTING.md). Tóm tắt:
+Đọc [CONTRIBUTING.md](CONTRIBUTING.md); checklist mỗi phiên ở [AGENTS.md](AGENTS.md), cách kiểm thử ở [docs/TESTING.md](docs/TESTING.md). Tóm tắt:
 
-1. Mỗi việc có một issue. Tạo nhánh `feat/<số-issue>-<tên-ngắn>` từ `main` và merge trong vòng 1 ngày.
-2. Mở PR. Cần 1 người duyệt và CI xanh mới merge được; repo chỉ cho phép squash merge.
-3. Không push thẳng lên `main`. Không commit dữ liệu nặng hay khóa API.
+1. Mỗi việc có một issue. Lấy `dev` mới nhất (`git switch dev && git pull --ff-only origin dev`), tạo nhánh `feat/<số-issue>-<tên-ngắn>` và merge trong vòng 1 ngày.
+2. Mở PR vào `dev`, tiêu đề dạng `feat(dsp): ...`. Cần 1 người khác duyệt và CI xanh mới merge được; PR vào `dev` dùng squash merge.
+3. Cuối mỗi sprint, DevOps phát hành `dev` → `main` và gắn tag `v0.N`. `main` là bản để demo và nộp.
+4. Không push thẳng lên `dev` hay `main`. Không commit dữ liệu nặng hay khóa API.
+
+Tài liệu khác: [docs/README.md](docs/README.md).
 
 ## Giấy phép
 

@@ -3,19 +3,25 @@ version: 2
 updates:
   - package-ecosystem: uv
     directory: /
+    target-branch: dev   # main chỉ nhận bản phát hành
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
     labels: [dependencies, module:infra]
+    commit-message:
+      prefix: "chore(deps)"   # tiêu đề PR khớp Conventional Commits (job pr-title)
     groups:
       python:
         patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
     labels: [dependencies, module:infra]
+    commit-message:
+      prefix: "ci(deps)"
     groups:
       actions:
         patterns: ["*"]

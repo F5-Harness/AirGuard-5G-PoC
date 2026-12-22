@@ -3,7 +3,7 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [dev, main]
   workflow_dispatch:
 
 concurrency:
@@ -46,6 +46,13 @@ jobs:
       - name: Coverage summary
         if: always()
         run: uv run coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Chạy kịch bản S1–S4 (seed 7)
+        run: |
+          for s in S1 S2 S3 S4; do
+            echo "::group::$s"
+            uv run python -m airguard --scenario "$s" --seed 7
+            echo "::endgroup::"
+          done
       # Tự bật khi có src/airguard/eval/smoke.py (Sprint 2)
       - name: Smoke test (S1, seed 7)
         if: hashFiles('src/airguard/eval/smoke.py') != ''

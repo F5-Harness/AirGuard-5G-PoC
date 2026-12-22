@@ -39,6 +39,13 @@ htmlcov/
 *.pem
 *.key
 
+# --- Claude Code và công cụ riêng từng máy ---
+.claude/settings.local.json
+CLAUDE.local.md
+graphify-out/
+.worktrees/
+docs/plans/
+
 # --- Editor / hệ điều hành ---
 .idea/
 .vscode/

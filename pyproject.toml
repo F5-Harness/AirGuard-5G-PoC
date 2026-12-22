@@ -39,6 +39,7 @@ default-groups = ["dev"]
 line-length = 100
 target-version = "py311"
 src = ["src", "tests", "app"]
+extend-exclude = [".claude"]
 
 [tool.ruff.lint]
 select = [
