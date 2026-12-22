@@ -1,12 +1,31 @@
+<!-- Tiêu đề PR: <loại>(<mô-đun>): <mô tả>, ví dụ feat(dsp): CFAR 2D trên bản đồ Range-Doppler. Base: dev. -->
+
 ## Mô tả
 
 Closes #
 
 <!-- PR này làm gì, vì sao cần. Một hai câu là đủ. -->
 
+## Mức rủi ro ([docs/TESTING.md](https://github.com/F5-Harness/AirGuard-5G-PoC/blob/dev/docs/TESTING.md) mục 4)
+
+- [ ] **D** – chỉ tài liệu
+- [ ] **T** – chỉ test
+- [ ] **M** – bên trong một mô-đun, không đổi giao diện công khai
+- [ ] **X** – liên mô-đun, `io/`, `config/`, thư viện, CI, hoặc đổi số liệu đầu ra
+- [ ] **U** – đổi điều người xem app thấy (thêm ảnh trước/sau bên dưới)
+
 ## Thay đổi chính
 
 -
+
+## Tự kiểm tra
+
+<!-- Commit đã kiểm, lệnh, kết quả bằng số. Ví dụ:
+Commit a1b2c3d (đã merge origin/dev @ e4f5a6b)
+make lint  → pass
+make test  → 48 passed, 0 failed
+make check → S1–S4 thoát mã 0
+Mức T hoặc test sửa lỗi: kết quả mutation check. Đổi số liệu: bảng trước/sau. -->
 
 ## Cách kiểm tra
 
@@ -14,10 +33,11 @@ Closes #
 
 ## Checklist
 
-- [ ] Tên nhánh dạng `feat/<số-issue>-<tên>`, nhánh tạo không quá 1 ngày
-- [ ] `make lint` và `make test` chạy xanh trên máy
-- [ ] Đã thêm hoặc cập nhật test (`tests/test_<mô-đun>_*.py`)
+- [ ] Base là `dev` (PR phát hành và hotfix mới vào `main`); nhánh dạng `<loại>/<số-issue>-<tên>`
+- [ ] Đã merge `origin/dev` mới nhất vào nhánh trước lần kiểm tra cuối
+- [ ] Có test cho phần đổi (`tests/test_<mô-đun>_*.py`); không xóa test, không nới tolerance khi chưa có issue
 - [ ] Thêm thư viện thì đã dùng `uv add` và commit cả `uv.lock`
-- [ ] Không commit dữ liệu nặng, kết quả trong `results/` hay khóa API
+- [ ] Đổi giao diện giữa mô-đun hay khóa config: đã báo chủ mô-đun liên quan, cập nhật tài liệu
+- [ ] Không commit dữ liệu nặng, `results/`, khóa API; không có dòng ghi công AI
 
 ## Ảnh chụp / kết quả (nếu có)

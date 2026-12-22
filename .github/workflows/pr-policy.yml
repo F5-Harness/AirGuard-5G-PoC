@@ -1,0 +1,56 @@
+# Luật cho PR (CONTRIBUTING.md mục 3–6). Không checkout code: chỉ đọc tiêu đề và tên nhánh.
+name: pr-policy
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: pr-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Tiêu đề theo Conventional Commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          re='^(feat|fix|docs|test|refactor|perf|chore|ci|build|release|revert)(\([a-z0-9/_-]+\))?!?: .+'
+          if [[ "$TITLE" =~ $re ]] || [[ "$TITLE" == "Revert \""* ]]; then
+            echo "OK: $TITLE"
+          else
+            echo "::error title=Tiêu đề PR sai định dạng::Cần dạng <loại>(<mô-đun>): <mô tả>, ví dụ 'feat(dsp): CFAR 2D'. Loại: feat, fix, docs, test, refactor, perf, chore, ci, build, release, revert. Sửa tiêu đề trên GitHub, job tự chạy lại."
+            echo "Tiêu đề hiện tại: $TITLE"
+            exit 1
+          fi
+
+  source-branch:
+    name: source-branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: PR vào main chỉ từ dev hoặc hotfix/*
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$BASE" != "main" ]; then
+            echo "Base là $BASE: không áp dụng."
+            exit 0
+          fi
+          if [ "$HEAD_REPO" = "$REPO" ] && { [ "$HEAD" = "dev" ] || [[ "$HEAD" == hotfix/* ]]; }; then
+            echo "OK: $HEAD -> main"
+          else
+            echo "::error title=Sai nhánh nguồn::PR vào main chỉ nhận từ dev (phát hành) hoặc hotfix/* (sửa gấp). Đổi base của PR sang dev."
+            echo "Nhánh nguồn: $HEAD_REPO:$HEAD"
+            exit 1
+          fi

@@ -1,5 +1,8 @@
 # Cài một lần bằng `make setup`; sau đó hook tự chạy mỗi lần `git commit`.
 # Chạy tay trên toàn repo (CI cũng chạy đúng lệnh này): `make lint`
+# Skill và giấy phép chép nguyên từ nguồn ngoài: giữ nguyên định dạng gốc
+exclude: ^\.claude/(skills|licenses)/
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
