@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from airguard.channel.trajectory import scenario_trajectory, trajectory
 from airguard.io.config import load_scenario
@@ -27,16 +28,18 @@ def test_trajectory_many_times_returns_one_row_per_time():
     np.testing.assert_allclose(velocity, [VELOCITY, VELOCITY, VELOCITY])
 
 
-def test_scenario_s1_start_and_end_match_config(config_dir):
-    cfg = load_scenario("S1", config_dir)
+@pytest.mark.parametrize(("name", "end"), [("S1", (320, 0, 120)), ("S1.1", (380, 0, 120))])
+def test_scenario_start_and_end_match_config(config_dir, name, end):
+    cfg = load_scenario(name, config_dir)
 
     position, _ = scenario_trajectory(cfg, [0, cfg["scenario"]["duration_s"]])
 
-    np.testing.assert_allclose(position, [(800, 0, 120), (320, 0, 120)], rtol=1e-12)
+    np.testing.assert_allclose(position, [(800, 0, 120), end], rtol=1e-12)
 
 
-def test_scenario_s1_speed_is_within_limit(config_dir):
-    cfg = load_scenario("S1", config_dir)
+@pytest.mark.parametrize("name", ["S1", "S1.1"])
+def test_scenario_speed_is_within_limit(config_dir, name):
+    cfg = load_scenario(name, config_dir)
 
     _, velocity = scenario_trajectory(cfg, 0)
 

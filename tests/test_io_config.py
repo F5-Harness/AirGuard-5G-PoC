@@ -52,11 +52,11 @@ def test_resolve_config_dir_prefers_argument_then_env(monkeypatch, tmp_path):
     assert resolve_config_dir("other").as_posix() == "other"
 
 
-def test_repo_has_four_scenarios(config_dir):
-    assert list_scenarios(config_dir) == ["S1", "S2", "S3", "S4"]
+def test_repo_has_expected_scenarios(config_dir):
+    assert list_scenarios(config_dir) == ["S1", "S1.1", "S2", "S3", "S4"]
 
 
-@pytest.mark.parametrize("name", ["S1", "S2", "S3", "S4"])
+@pytest.mark.parametrize("name", ["S1", "S1.1", "S2", "S3", "S4"])
 def test_repo_scenarios_load(config_dir, name):
     cfg = load_scenario(name, config_dir)
     assert cfg["scenario"]["id"] == name
@@ -76,7 +76,7 @@ def test_scenario_overrides_base(tmp_path):
 
 
 def test_missing_scenario_lists_available(config_dir):
-    with pytest.raises(FileNotFoundError, match="S1, S2, S3, S4"):
+    with pytest.raises(FileNotFoundError, match=r"S1, S1\.1, S2, S3, S4"):
         load_scenario("S99", config_dir)
 
 

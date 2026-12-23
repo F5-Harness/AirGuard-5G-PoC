@@ -1,0 +1,9 @@
+# Kịch bản S1.1: biến thể của S1, bay 7 m/s để Doppler cách xa ngưỡng ±200 Hz.
+scenario:
+  id: S1.1
+  name: "S1.1"
+  description: "Như S1 nhưng bay chậm hơn: 7 m/s"
+  duration_s: 60.0
+  uav:                              # TẠM: hướng bay chờ đa giác vùng cấm (#28)
+    start_m: [800.0, 0.0, 120.0]
+    velocity_mps: [-7.0, 0.0, 0.0]

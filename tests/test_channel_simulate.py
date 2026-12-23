@@ -33,8 +33,10 @@ def theory(cfg, t):
     return baseline, r1 + r2 - baseline, -range_rate * ch["carrier_hz"] / c
 
 
+@pytest.mark.parametrize("name", ["S1", "S1.1"])
 @pytest.mark.parametrize("t_start", [0.0, 30.0, 59.0])
-def test_simulate_echo_peak_matches_excess_range_and_doppler(cfg, t_start):
+def test_simulate_echo_peak_matches_excess_range_and_doppler(config_dir, name, t_start):
+    cfg = load_scenario(name, config_dir)
     ch = cfg["channel"]
     num_srs, period = ch["srs_per_cpi"], ch["srs_period_s"]
     baseline, excess, doppler = theory(cfg, t_start + num_srs * period / 2)
