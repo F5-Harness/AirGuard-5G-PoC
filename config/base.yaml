@@ -16,6 +16,8 @@ channel:           # V1: tham số bộ sinh kênh H[k, m]
   srs_period_s: 2.5e-3          # GIẢ ĐỊNH
   srs_per_cpi: 128
   snr_db_range: [-30.0, 0.0]
+  snr_db: -10.0                 # TẠM: SNR trung bình của echo trên từng mẫu H[k, m]
+  direct_to_echo_db: 30.0       # TẠM: đường thẳng mạnh hơn echo
   gnb_antennas: 4               # ULA
   antenna_spacing_wavelengths: 0.5
   # Tọa độ ENU (m), gốc ở mặt đất ngay dưới gNB
