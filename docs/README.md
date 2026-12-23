@@ -12,6 +12,7 @@ Cần biết gì thì mở file nào. Mỗi chủ đề một file nguồn: sử
 | Bộ skill, agent và cấu hình Claude Code của nhóm | [.claude/README.md](../.claude/README.md) |
 | Dữ liệu GeoJSON vùng cấm | [data/geo/README.md](../data/geo/README.md) |
 | Ai phụ trách mô-đun nào | [.github/CODEOWNERS](../.github/CODEOWNERS) |
+| Checklist hồ sơ dự thi, câu hỏi gửi BTC | [ho-so/checklist.md](ho-so/checklist.md) |
 
 Thư mục dùng khi có nội dung:
 
