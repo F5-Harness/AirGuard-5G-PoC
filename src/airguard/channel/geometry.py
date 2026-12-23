@@ -9,6 +9,7 @@ class BistaticGeometry(NamedTuple):
     r_tx: NDArray[np.float64]  # Khoảng cách từ UE đến UAV (R1)
     r_rx: NDArray[np.float64]  # Khoảng cách từ UAV đến gNB (R2)
     baseline: NDArray[np.float64]  # Khoảng cách từ UE đến gNB (L)
+    r_bi: NDArray[np.float64]  # Quãng đường hai trạm (R1 + R2)
     excess: NDArray[np.float64]  # Quãng đường thừa
     tau: NDArray[np.float64]  # Thời gian bay (τ)
 
@@ -26,7 +27,7 @@ def bistatic_geometry(ue: ArrayLike, gnb: ArrayLike, uav: ArrayLike) -> Bistatic
     excess = r_bi - baseline
     tau = r_bi / c
 
-    return BistaticGeometry(r_tx, r_rx, baseline, excess, tau)
+    return BistaticGeometry(r_tx, r_rx, baseline, r_bi, excess, tau)
 
 
 if __name__ == "__main__":

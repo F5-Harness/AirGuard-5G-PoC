@@ -17,6 +17,7 @@ def test_bistatic_geometry_matches_hand_calculation():
     np.testing.assert_allclose(g.r_tx, r_tx, rtol=1e-12)
     np.testing.assert_allclose(g.r_rx, r_rx, rtol=1e-12)
     np.testing.assert_allclose(g.baseline, baseline, rtol=1e-12)
+    np.testing.assert_allclose(g.r_bi, r_tx + r_rx, rtol=1e-12)
     np.testing.assert_allclose(g.excess, r_tx + r_rx - baseline, rtol=1e-12)
     np.testing.assert_allclose(g.tau, (r_tx + r_rx) / 299_792_458, rtol=1e-12)
 
