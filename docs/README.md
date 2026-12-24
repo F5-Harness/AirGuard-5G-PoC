@@ -9,6 +9,7 @@ Cần biết gì thì mở file nào. Mỗi chủ đề một file nguồn: sử
 | Checklist mỗi phiên làm việc (người và AI agent) | [AGENTS.md](../AGENTS.md) |
 | Ràng buộc cho AI agent | [SOUL.md](../SOUL.md) |
 | Viết test, mức rủi ro PR, baseline hồi quy, CI | [TESTING.md](TESTING.md) |
+| Wireframe 3 màn hình | [Giám sát](ux/01-giam-sat.png), [Phân tích tín hiệu](ux/02-phan-tich-tin-hieu.png), [Phát lại](ux/03-phat-lai.png) |
 | Bộ skill, agent và cấu hình Claude Code của nhóm | [.claude/README.md](../.claude/README.md) |
 | Dữ liệu GeoJSON vùng cấm | [data/geo/README.md](../data/geo/README.md) |
 | Ai phụ trách mô-đun nào | [.github/CODEOWNERS](../.github/CODEOWNERS) |
