@@ -41,6 +41,9 @@ export function buildLayers(
     getColor: (s) => [...tokenRgb(s.current.level), s.id === selectedId ? 255 : 90],
     getWidth: (s) => (s.id === selectedId ? 4 : 2),
     widthUnits: 'pixels',
+    // vị trí có nhiễu: khớp nối bo tròn để không thành gai nhọn, không làm mượt số liệu
+    jointRounded: true,
+    capRounded: true,
     updateTriggers: { getColor: selectedId, getWidth: selectedId },
   })
 
@@ -91,5 +94,6 @@ export function buildLayers(
     backgroundPadding: [6, 3],
   })
 
-  return [zones, trails, halo, markers, labels]
+  // dấu UAV vẽ sau nhãn để nhãn của mục tiêu khác không che mất mức cảnh báo
+  return [zones, trails, halo, labels, markers]
 }

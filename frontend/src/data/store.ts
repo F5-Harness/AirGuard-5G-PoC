@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Run } from './schema'
+import type { Level, Run } from './schema'
 
 export const SPEEDS = [1, 2, 4] as const
 
@@ -11,9 +11,11 @@ interface State {
   playing: boolean
   speed: (typeof SPEEDS)[number]
   selectedId: string | null
+  acks: Record<string, Level> // mục tiêu đã bấm Xác nhận, chỉ lưu trong phiên
   setRun: (run: Run, isFixture: boolean) => void
   fail: (error: string) => void
   select: (id: string) => void
+  ack: (id: string, level: Level) => void
   seek: (t_s: number) => void
   advance: (dt_s: number) => void
   togglePlay: () => void
@@ -28,6 +30,7 @@ export const useRunStore = create<State>()((set) => ({
   playing: false,
   speed: 1,
   selectedId: null,
+  acks: {},
   setRun: (run, isFixture) =>
     set(({ selectedId }) => ({
       run,
@@ -35,10 +38,12 @@ export const useRunStore = create<State>()((set) => ({
       error: null,
       t_s: 0,
       playing: true,
+      acks: {},
       selectedId: run.tracks.some((t) => t.id === selectedId) ? selectedId : null,
     })),
   fail: (error) => set({ run: null, error, playing: false }),
   select: (selectedId) => set({ selectedId }),
+  ack: (id, level) => set(({ acks }) => ({ acks: { ...acks, [id]: level } })),
   seek: (t_s) => set({ t_s }),
   advance: (dt_s) =>
     set(({ run, t_s, speed }) => {

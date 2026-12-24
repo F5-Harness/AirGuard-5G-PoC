@@ -5,6 +5,7 @@ export type Point = [x_m: number, y_m: number, z_m: number]
 export interface TrackState {
   id: string
   current: Sample // dòng mới nhất tính tới thời điểm xem
+  history: Sample[] // mọi dòng tới thời điểm xem
   lost: boolean // không có dòng ở CPI đang xem
   position: Point // vị trí của dòng đó
   trail: Point[]
@@ -28,6 +29,7 @@ export function trackStates(run: Run, t_s: number): TrackState[] {
       {
         id,
         current,
+        history: past,
         lost: current.cpi < cpi,
         position: point(current),
         trail: past.map(point),

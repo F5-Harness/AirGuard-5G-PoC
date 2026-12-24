@@ -3,11 +3,12 @@ import { setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useMemo, useRef, useState } from 'react'
-import { Map as MapGL, useControl } from 'react-map-gl/maplibre'
+import { AttributionControl, Map as MapGL, useControl } from 'react-map-gl/maplibre'
 import { LEVEL_INFO } from '../components/levels'
 import type { Run } from '../data/schema'
-import { trackStates, type TrackState } from '../data/select'
+import type { TrackState } from '../data/select'
 import { useRunStore } from '../data/store'
+import { useTrackStates } from '../features/useTrackStates'
 import { tokenHex } from './colors'
 import { buildLayers } from './layers'
 import { lonLatBounds } from './view'
@@ -31,12 +32,11 @@ function DeckOverlay(props: MapboxOverlayProps) {
 }
 
 export function MapView({ run }: { run: Run }) {
-  const t_s = useRunStore((s) => s.t_s)
   const selectedId = useRunStore((s) => s.selectedId)
   const select = useRunStore((s) => s.select)
   const [offline, setOffline] = useState(false)
   const styled = useRef(false)
-  const states = useMemo(() => trackStates(run, t_s), [run, t_s])
+  const states = useTrackStates(run)
   const offlineStyle = useMemo(
     () => ({
       version: 8 as const,
@@ -60,7 +60,7 @@ export function MapView({ run }: { run: Run }) {
           fitBoundsOptions: { padding: panelPadding(), maxZoom: 17 },
         }}
         mapStyle={offline ? offlineStyle : BASEMAP_URL}
-        attributionControl={{ compact: false }}
+        attributionControl={false}
         onStyleData={() => (styled.current = true)}
         onError={({ error }) => {
           console.warn(error)
@@ -68,6 +68,8 @@ export function MapView({ run }: { run: Run }) {
           if (!styled.current) setOffline(true)
         }}
       >
+        {/* góc dưới trái để không nằm dưới thanh phát */}
+        <AttributionControl position="bottom-left" compact={false} />
         <DeckOverlay
           layers={buildLayers(run, states, selectedId, select)}
           getTooltip={({ object }) => {
@@ -81,7 +83,7 @@ export function MapView({ run }: { run: Run }) {
       {offline && (
         <p
           role="status"
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full border border-line bg-surface px-4 py-1.5 text-sm text-muted"
+          className="absolute top-16 right-8 z-10 rounded-full border border-line bg-surface px-4 py-1.5 text-sm text-muted"
         >
           Không tải được bản đồ nền. Đang hiển thị nền trống.
         </p>

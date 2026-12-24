@@ -61,4 +61,10 @@ npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
-Thêm vào địa chỉ: `?fixture=1` hoặc `?fixture=30` (mặc định) để dùng dữ liệu giả; `?run=data/<tên>.json` để đọc file theo schema trong [frontend/src/data/schema.ts](../../frontend/src/data/schema.ts). Bản đồ nền lấy từ [OpenFreeMap](https://openfreemap.org); mất mạng thì app hiện nền trống và báo rõ.
+App đọc mock run trong `frontend/public/data/mock/` (không commit). Sinh bằng lệnh dưới đây, cần code của PR #56 và #61:
+
+```bash
+uv run python -m airguard.io.mock --out frontend/public/data/mock
+```
+
+Dữ liệu theo [docs/data-contract.md](https://github.com/F5-Harness/AirGuard-5G-PoC/blob/feat/60-schema-v2/docs/data-contract.md) `schema_version` 2; bản khác bị từ chối. Thêm vào địa chỉ: `?run=data/<thư mục>` để đọc lần chạy khác; `?fixture=1` hoặc `?fixture=30` để dùng dữ liệu giả nhiều mục tiêu. Bản đồ nền lấy từ [OpenFreeMap](https://openfreemap.org); mất mạng thì app hiện nền trống và báo rõ.

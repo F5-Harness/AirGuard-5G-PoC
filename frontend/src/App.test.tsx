@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 import { fixtureFiles } from './data/fixtures'
@@ -34,9 +34,52 @@ test('mặc định đọc mock và ghi rõ là mô phỏng, dữ liệu mẫu, 
   expect(screen.getByText('Dữ liệu mô phỏng')).toBeDefined()
   expect(screen.getByText('Dữ liệu mẫu (mock)')).toBeDefined()
   expect(screen.getByText(/Vùng cấm tạm/)).toBeDefined()
-  for (const label of ['Theo dõi', 'Cảnh báo', 'Nguy hiểm']) {
-    expect(screen.getByText(label)).toBeDefined()
-  }
+  expect(screen.getByRole('button', { name: 'Tín hiệu' })).toHaveProperty('disabled', true)
+})
+
+// mở fixture 30 UAV, dừng phát và xem thời điểm cuối
+const openAtEnd = async () => {
+  open('?fixture=30')
+  render(<App />)
+  await screen.findByText('bản đồ')
+  act(() => {
+    useRunStore.getState().togglePlay()
+    useRunStore.getState().seek(60)
+  })
+}
+
+const row = (id: string) => screen.getByRole('button', { name: id }).closest('tr')!
+
+test('banner nêu số UAV nguy hiểm và tự chọn mục tiêu ưu tiên', async () => {
+  await openAtEnd()
+  const banner = screen.getByRole('status')
+  expect(banner.textContent).toContain('3 UAV nguy hiểm')
+  expect(banner.textContent).toContain('Ưu tiên: UAV-01 đã vào vùng cấm · còn 2 mục tiêu khác')
+  expect(screen.getByRole('heading', { name: 'UAV-01 đang chọn' })).toBeDefined()
+  expect(row('UAV-30').textContent).toContain('Mất tín hiệu')
+})
+
+test('Xác nhận đổi trạng thái, banner sang mục chưa xác nhận, Kế tiếp chọn nó', async () => {
+  await openAtEnd()
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận UAV-01' }))
+  expect(row('UAV-01').textContent).toContain('Đã xác nhận')
+  expect(screen.getByRole('status').textContent).toContain('Ưu tiên: UAV-02')
+  fireEvent.click(screen.getByRole('button', { name: 'Kế tiếp →' }))
+  expect(screen.getByRole('heading', { name: 'UAV-02 đang chọn' })).toBeDefined()
+})
+
+test('lọc theo mức và chọn mục tiêu từ danh sách', async () => {
+  await openAtEnd()
+  fireEvent.click(screen.getByRole('button', { name: /^5\s*◆ Cảnh báo/ }))
+  const table = within(screen.getByRole('table'))
+  expect(table.queryByRole('button', { name: 'UAV-01' })).toBeNull()
+  fireEvent.click(table.getByRole('button', { name: 'UAV-04' }))
+  expect(screen.getByRole('heading', { name: 'UAV-04 đang chọn' })).toBeDefined()
+})
+
+test('diễn biến ghi lúc UAV-01 vào vùng', async () => {
+  await openAtEnd()
+  expect(screen.getByRole('button', { name: /00:42 UAV-01 vào vùng/ })).toBeDefined()
 })
 
 test('tải file lỗi thì hiện lỗi, không lặng lẽ thay bằng fixture', async () => {
@@ -45,7 +88,7 @@ test('tải file lỗi thì hiện lỗi, không lặng lẽ thay bằng fixture
   render(<App />)
   expect((await screen.findByRole('alert')).textContent).toContain('HTTP 404')
   expect(screen.queryByText('bản đồ')).toBeNull()
-  expect(screen.queryByText('Mức cảnh báo')).toBeNull()
+  expect(screen.queryByRole('table')).toBeNull()
   expect(screen.queryByText(/Dữ liệu mẫu/)).toBeNull()
 })
 

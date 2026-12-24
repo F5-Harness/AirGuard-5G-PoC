@@ -6,7 +6,7 @@ async function fetchJson(url: string): Promise<unknown> {
   try {
     return await response.json()
   } catch (cause) {
-    throw new Error(`${url} không phải JSON hợp lệ`, { cause })
+    throw new Error(`${url} không phải JSON hợp lệ (tệp có tồn tại không?)`, { cause })
   }
 }
 

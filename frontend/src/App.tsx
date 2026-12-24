@@ -1,13 +1,17 @@
 import { useEffect } from 'react'
-import { AlertBadge } from './components/AlertBadge'
 import { loadFromQuery } from './data/source'
 import { useRunStore } from './data/store'
+import { Monitor } from './features/monitor/Monitor'
 import { MapView } from './map/MapView'
 
-const CHIP = 'rounded-full border border-line bg-surface px-4 py-1.5 text-sm text-muted'
+const TAB = 'min-h-11 rounded-full px-5 text-sm font-bold disabled:opacity-40'
 
 export default function App() {
-  const { run, isFixture, error, setRun, fail } = useRunStore()
+  const run = useRunStore((s) => s.run)
+  const isFixture = useRunStore((s) => s.isFixture)
+  const error = useRunStore((s) => s.error)
+  const setRun = useRunStore((s) => s.setRun)
+  const fail = useRunStore((s) => s.fail)
 
   useEffect(() => {
     loadFromQuery(window.location.search).then(
@@ -21,19 +25,33 @@ export default function App() {
       {run && (
         <main className="absolute inset-0">
           <MapView run={run} />
+          <Monitor run={run} />
         </main>
       )}
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-4 p-8">
-        <h1 className="text-2xl font-extrabold">AirGuard 5G</h1>
-        <div className="flex flex-wrap gap-2">
+      <header className="pointer-events-none absolute inset-x-0 top-0 h-24">
+        <h1 className="absolute top-8 left-8 text-2xl font-extrabold">AirGuard 5G</h1>
+        <nav
+          aria-label="Màn hình"
+          className="pointer-events-auto absolute top-5 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full border border-line bg-surface/90 p-1.5"
+        >
+          <button type="button" aria-current="page" className={`${TAB} bg-accent text-on-accent`}>
+            Giám sát
+          </button>
+          {['Tín hiệu', 'Phát lại'].map((name) => (
+            <button key={name} type="button" disabled title="Sắp có" className={TAB}>
+              {name}
+            </button>
+          ))}
+        </nav>
+        <div className="absolute top-6 right-8 flex max-w-[22rem] flex-wrap justify-end gap-x-3 gap-y-1 text-xs text-muted">
+          <p className="font-bold text-ink">Dữ liệu mô phỏng</p>
           {run?.meta.mock && (
             <>
-              <p className={CHIP}>Dữ liệu mẫu ({isFixture ? 'fixture' : 'mock'})</p>
-              <p className={CHIP}>Vùng cấm tạm, chưa phải ranh thật</p>
+              <p>Dữ liệu mẫu ({isFixture ? 'fixture' : 'mock'})</p>
+              <p>Vùng cấm tạm, chưa phải ranh thật</p>
             </>
           )}
-          <p className={CHIP}>Dữ liệu mô phỏng</p>
         </div>
       </header>
 
@@ -45,24 +63,6 @@ export default function App() {
         >
           {error}
         </div>
-      )}
-
-      {run && (
-        <section
-          aria-labelledby="legend"
-          className="absolute top-24 left-8 w-44 rounded-card border border-line bg-surface p-5 shadow-card"
-        >
-          <h2 id="legend" className="mb-3 text-base font-bold">
-            Mức cảnh báo
-          </h2>
-          <ul className="flex flex-col items-start gap-2">
-            {(['danger', 'warning', 'watch'] as const).map((level) => (
-              <li key={level}>
-                <AlertBadge level={level} />
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
     </div>
   )
