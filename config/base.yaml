@@ -7,7 +7,22 @@ run:
   cpi_ms: 320      # độ dài một CPI (ms); xử lý mỗi CPI phải nhanh hơn mức này
   output_dir: results
 
-channel: {}        # @pd-phuc: tham số bộ sinh kênh H[k, m]
+channel:           # @pd-phuc: tham số bộ sinh kênh H[k, m]
+  carrier_hz: 3.75e+9
+  bandwidth_hz: 100.0e+6
+  subcarrier_spacing_hz: 30.0e+3
+  tone_spacing_hz: 60.0e+3      # SRS comb-2
+  num_tones: 1632               # TẠM: 1632 hay 1584, xem #23
+  srs_period_s: 2.5e-3          # GIẢ ĐỊNH
+  srs_per_cpi: 128
+  snr_db_range: [-30.0, 0.0]
+  gnb_antennas: 4               # ULA
+  antenna_spacing_wavelengths: 0.5
+  # Tọa độ ENU (m), gốc ở mặt đất ngay dưới gNB
+  gnb_m: [0.0, 0.0, 25.0]       # TẠM
+  ues_m:                        # TẠM
+    - [-240.0, 0.0, 2.0]
+    - [0.0, -240.0, 2.0]
 dsp: {}            # @PasserineVKK: SVD, Range-Doppler, CFAR
 tracker: {}        # @PasserineVKK: Gauss-Newton, EKF, Hungarian
 geofence: {}       # @NgoHoangThaiDuong: tệp GeoJSON trong data/geo/, ngưỡng cảnh báo
