@@ -4,7 +4,7 @@ import { Circle, Diamond, Triangle } from 'lucide-react'
 const LEVELS = {
   watch: { label: 'Theo dõi', Icon: Circle, colors: 'bg-watch-soft text-watch-ink' },
   warning: { label: 'Cảnh báo', Icon: Diamond, colors: 'bg-warning-soft text-warning-ink' },
-  danger: { label: 'Nguy hiểm', Icon: Triangle, colors: 'bg-danger-soft text-danger-ink' },
+  danger: { label: 'Khẩn', Icon: Triangle, colors: 'bg-danger-soft text-danger-ink' },
 }
 
 export type Level = keyof typeof LEVELS

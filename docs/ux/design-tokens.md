@@ -26,7 +26,7 @@ Mỗi mức khác nhau ở cả chữ, hình và màu. Hiển thị bằng compo
 |---|---|---|
 | `watch` | Theo dõi | tròn, xanh dương |
 | `warning` | Cảnh báo | thoi, vàng |
-| `danger` | Nguy hiểm | tam giác, đỏ |
+| `danger` | Khẩn | tam giác, đỏ |
 
 Tương phản chữ phải từ 4.5:1. `frontend/src/tokens.test.ts` kiểm tra mọi cặp màu chữ/nền; thêm cặp mới thì thêm vào test.
 
