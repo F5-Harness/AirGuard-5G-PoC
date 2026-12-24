@@ -7,8 +7,41 @@ run:
   cpi_ms: 320      # độ dài một CPI (ms); xử lý mỗi CPI phải nhanh hơn mức này
   output_dir: results
 
-channel: {}        # V1: tham số bộ sinh kênh H[k, m]
-dsp: {}            # @PasserineVKK: SVD, Range-Doppler, CFAR
+channel:           # V1 + Khuyên (#11): tham số bộ sinh kênh H[k, m] (hồ sơ VN 100 MHz, băng n78)
+  carrier_hz: 3.75e+9           # 3,75 GHz (giữa khối 3700–3800 MHz, λ ≈ 0,08 m)
+  bandwidth_hz: 100.0e+6        # 100 MHz (273 PRB ở SCS 30 kHz, TS 38.101-1 Bảng 5.3.2-1)
+  subcarrier_spacing_hz: 30.0e+3
+  srs_comb: 2                   # SRS comb-2 (K_TC = 2)
+  tone_spacing_hz: 60.0e+3      # K_TC × SCS = 60 kHz
+  num_tones: 1632               # m_SRS,0 = 272 PRB, comb-2 (TS 38.211 Bảng 6.4.1.4.3-1, C_SRS=61..63; xem #23)
+  srs_period_s: 2.5e-3          # GIẢ ĐỊNH: 1 lần mỗi chu kỳ TDD 2,5 ms (không phải cấu hình mạng thương mại mặc định)
+  srs_per_cpi: 128              # T_CPI = 128 × 2,5 ms = 320 ms
+  snr_db_range: [-30.0, 0.0]    # dải quét SNR echo trước tích lũy (dB)
+  snr_db: -10.0                 # SNR echo mặc định trên từng mẫu H[k, m] (dB)
+  direct_to_echo_db: 30.0       # đường truyền thẳng mạnh hơn echo (dB)
+  gnb_antennas: 4               # mảng ULA 4 phần tử tại gNB
+  antenna_spacing_wavelengths: 0.5
+  antenna_axis: [0.0, 1.0, 0.0] # trục dãy ULA theo hướng Bắc (+y); boresight +x (Đông), θ = 0 vuông góc trục
+  # Hệ tọa độ ENU (m), gốc đặt tại mặt đất ngay dưới gNB gần Cảng HKQT Tân Sơn Nhất
+  origin_wgs84:                 # tọa độ WGS84 của gốc ENU (trùng mốc với #28 và mock)
+    lat_deg: 10.8188
+    lon_deg: 106.6520
+    alt_m: 10.0                 # cao độ mặt đất tham chiếu sân bay TSN (OSM ele = 10 m)
+  gnb_m: [0.0, 0.0, 25.0]       # tâm pha anten gNB cao 25 m trên gốc ENU
+  ues_m:                        # 2 UE phát SRS cố định, tạo 2 cặp hai trạm quan sát được độ cao
+    - [-240.0, 0.0, 2.0]
+    - [0.0, -240.0, 2.0]
+  reflectors:                   # phản xạ tĩnh đại diện nhà ga, công trình (mạnh hơn echo theo dB)
+    - {position_m: [150.0, 200.0, 20.0], to_echo_db: 20.0}
+    - {position_m: [300.0, -150.0, 30.0], to_echo_db: 15.0}
+    - {position_m: [-200.0, 350.0, 15.0], to_echo_db: 10.0}
+
+dsp:               # @PasserineVKK: SVD, Range-Doppler, CFAR
+  range_doppler:
+    window: hann                # cửa sổ Hann theo cả hai chiều tone và slow-time
+    range_fft_size: 4096        # độ dài IFFT đệm 0 theo tone (≥ num_tones; bước lưới ≈ 1,22 m)
+    doppler_fft_size: 128       # độ dài FFT theo slow-time (≥ srs_per_cpi; bước lưới ≈ 3,125 Hz)
+
 tracker: {}        # @PasserineVKK: Gauss-Newton, EKF, Hungarian
 geofence: {}       # @pd-phuc: tệp GeoJSON trong data/geo/, ngưỡng cảnh báo
 eval: {}           # @ThachTheStone: chỉ số, số lần Monte Carlo
