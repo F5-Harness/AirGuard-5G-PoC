@@ -15,5 +15,10 @@ eval:              # @ThachTheStone: chỉ số, số lần Monte Carlo
   smoke:           # kiểm thử khói trong CI (#2): python -m airguard.eval.smoke --scenario S1
     duration_s: 3.2        # 10 CPI đầu của kịch bản; giữ bước CI dưới 30 s
     r_bi_tol_m: 9.0        # TẠM: ≈ 3 ô quãng đường (c / 100 MHz ≈ 3 m)
-    rdot_bi_tol_mps: 0.5   # TẠM: ≈ 2 ô Doppler (λ / CPI = 0,08 m / 0,32 s = 0,25 m/s)
+    # TẠM: ≈ 2 ô Doppler (λ / CPI = 0,08 m / 0,32 s = 0,25 m/s); phải < λ · prf / 2 ≈ 16 m/s.
+    # Khi |rdot_bi| sát 16 m/s (S1 ở 8 m/s, #58), đảo dấu Doppler chỉ lệch 32 - 2|rdot_bi|
+    # sau khi tính vòng: S1 hiện tại lệch 0,2 m/s ở UE0, 0,9 m/s ở UE1. Smoke chỉ bắt được
+    # lỗi đảo dấu khi ngưỡng này < 0,9 và min_hit_ratio > 0,5; chỉnh thì kiểm lại.
+    rdot_bi_tol_mps: 0.5
     min_hit_ratio: 0.8     # TẠM: tỉ lệ cặp (CPI, UE) tối thiểu có phát hiện trúng UAV
+    max_false_per_pair: 20 # TẠM: số phát hiện không khớp UAV trung bình mỗi cặp (CPI, UE)

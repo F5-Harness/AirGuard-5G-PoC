@@ -13,9 +13,20 @@ ngoài vị trí UE, gNB.
 Một cặp (CPI, UE) **trúng** khi có ít nhất một phát hiện của UE đó trong CPI đó với
 ``|r_bi - r_bi đúng| ≤ eval.smoke.r_bi_tol_m`` và sai lệch ``rdot_bi`` tính vòng theo chu kỳ
 ``λ · prf`` không quá ``eval.smoke.rdot_bi_tol_mps``: FFT chậm thời gian chỉ đo Doppler theo
-modulo ``prf``, nên lệch đúng một chu kỳ vẫn tính là trúng. Đạt khi tỉ lệ cặp trúng
-≥ ``eval.smoke.min_hit_ratio``. Phát hiện không khớp UAV được đếm (``n_false``) nhưng
-không làm trượt kiểm thử.
+modulo ``prf``, nên lệch một số nguyên chu kỳ vẫn tính là trúng. **Đạt** khi cả hai:
+
+* tỉ lệ cặp trúng ≥ ``eval.smoke.min_hit_ratio``;
+* số phát hiện không khớp UAV trung bình mỗi cặp ≤ ``eval.smoke.max_false_per_pair``, để bộ
+  dò báo gần như mọi ô (ngưỡng CFAR sai) không lọt.
+
+Giới hạn của phép kiểm, cần biết khi chỉnh ngưỡng:
+
+* Chỉ kiểm phát hiện. Track và cảnh báo chỉ được đếm trong báo cáo (``n_tracks``,
+  ``n_alerts``); ``tracker`` hay ``geofence`` lỗi thì chỉ bị bắt khi chúng ném ngoại lệ.
+* Sai thời điểm dưới khoảng một CPI không bị bắt: trong một CPI ``r_bi`` đổi vài mét, nhỏ
+  hơn ``r_bi_tol_m``.
+* Kịch bản có ``|rdot_bi|`` sát ``λ · prf / 2`` (S1 ở 8 m/s, #58) thì đảo dấu Doppler chỉ
+  lệch ``λ · prf - 2|rdot_bi|`` sau khi tính vòng, có thể lọt ngưỡng ``rdot_bi_tol_mps``.
 """
 
 from __future__ import annotations
@@ -26,6 +37,7 @@ import json
 import math
 import numbers
 import sys
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -39,12 +51,19 @@ from airguard.io.config import cpi_duration_s, load_scenario
 from airguard.io.mock import bistatic_measurements, wrap_doppler_hz
 from airguard.types import Detection
 
-SETTING_KEYS = ("duration_s", "r_bi_tol_m", "rdot_bi_tol_mps", "min_hit_ratio")
+SETTING_KEYS = (
+    "duration_s",
+    "r_bi_tol_m",
+    "rdot_bi_tol_mps",
+    "min_hit_ratio",
+    "max_false_per_pair",
+)
 
 
 def smoke_settings(cfg: dict[str, Any]) -> dict[str, float]:
     """Các khóa ``eval.smoke`` đã kiểm tra: ``duration_s`` (s), ``r_bi_tol_m`` (m),
-    ``rdot_bi_tol_mps`` (m/s) là số hữu hạn > 0; ``min_hit_ratio`` trong (0, 1].
+    ``rdot_bi_tol_mps`` (m/s) là số hữu hạn > 0; ``min_hit_ratio`` trong (0, 1];
+    ``max_false_per_pair`` là số hữu hạn ≥ 0.
 
     Raises:
         ValueError: thiếu khóa, sai kiểu hoặc ngoài khoảng cho phép.
@@ -59,7 +78,10 @@ def smoke_settings(cfg: dict[str, Any]) -> dict[str, float]:
         if isinstance(value, bool) or not isinstance(value, numbers.Real):
             raise ValueError(f"{name} phải là số, nhận {value!r}")
         value = float(value)
-        if not (math.isfinite(value) and value > 0):
+        if key == "max_false_per_pair":
+            if not (math.isfinite(value) and value >= 0):
+                raise ValueError(f"{name} phải là số hữu hạn ≥ 0, nhận {value!r}")
+        elif not (math.isfinite(value) and value > 0):
             raise ValueError(f"{name} phải là số hữu hạn > 0, nhận {value!r}")
         settings[key] = value
     if settings["min_hit_ratio"] > 1:
@@ -131,12 +153,14 @@ class SmokeScore:
         n_detections: tổng số phát hiện được chấm.
         n_false: số phát hiện không khớp UAV ở CPI và UE của nó.
         min_hit_ratio: ngưỡng đạt (``eval.smoke.min_hit_ratio``).
+        max_false_per_pair: ngưỡng phát hiện sai (``eval.smoke.max_false_per_pair``).
     """
 
     hits: NDArray[np.bool_]
     n_detections: int
     n_false: int
     min_hit_ratio: float
+    max_false_per_pair: float
 
     @property
     def hit_ratio(self) -> float:
@@ -149,17 +173,33 @@ class SmokeScore:
         return [float(v) for v in self.hits.mean(axis=0)]
 
     @property
+    def false_per_pair(self) -> float:
+        """Số phát hiện không khớp UAV trung bình mỗi cặp (CPI, UE)."""
+        return self.n_false / self.hits.size
+
+    @property
     def passed(self) -> bool:
-        return self.hit_ratio >= self.min_hit_ratio
+        return (
+            self.hit_ratio >= self.min_hit_ratio and self.false_per_pair <= self.max_false_per_pair
+        )
 
 
 def score(detections: Sequence[Detection], cfg: dict[str, Any], n_cpi: int) -> SmokeScore:
     """Chấm ``detections`` của ``n_cpi`` CPI đầu so với ``truth_bistatic``.
 
     Raises:
-        ValueError: có phát hiện với ``cpi ≥ n_cpi`` hoặc ``ue_id ≥ U``.
+        ValueError: có phát hiện với ``cpi ≥ n_cpi`` hoặc ``ue_id ≥ U``; hoặc
+            ``eval.smoke.rdot_bi_tol_mps ≥ λ · prf / 2``, khi đó mọi ``rdot_bi`` đều khớp.
     """
     settings = smoke_settings(cfg)
+    lambda_m = c / cfg["channel"]["carrier_hz"]
+    prf_hz = 1.0 / cfg["channel"]["srs_period_s"]
+    half_span_mps = lambda_m * prf_hz / 2
+    if settings["rdot_bi_tol_mps"] >= half_span_mps:
+        raise ValueError(
+            f"eval.smoke.rdot_bi_tol_mps = {settings['rdot_bi_tol_mps']:g} m/s phải nhỏ hơn "
+            f"λ · prf / 2 = {half_span_mps:.3f} m/s"
+        )
     r_true, rdot_true = truth_bistatic(cfg, n_cpi)
     n_ue = r_true.shape[1]
     cpi = np.array([d.cpi for d in detections], dtype=int)
@@ -171,8 +211,6 @@ def score(detections: Sequence[Detection], cfg: dict[str, Any], n_cpi: int) -> S
             f"Phát hiện ngoài lần chạy ({n_cpi} CPI, {n_ue} UE): cpi={bad.cpi}, ue_id={bad.ue_id}"
         )
 
-    lambda_m = c / cfg["channel"]["carrier_hz"]
-    prf_hz = 1.0 / cfg["channel"]["srs_period_s"]
     r_err = np.array([d.r_bi for d in detections], dtype=float) - r_true[cpi, ue]
     rdot_err = np.array([d.rdot_bi for d in detections], dtype=float) - rdot_true[cpi, ue]
     doppler_err_hz = wrap_doppler_hz(-rdot_err / lambda_m, prf_hz)
@@ -187,6 +225,7 @@ def score(detections: Sequence[Detection], cfg: dict[str, Any], n_cpi: int) -> S
         n_detections=len(detections),
         n_false=int((~matched).sum()),
         min_hit_ratio=settings["min_hit_ratio"],
+        max_false_per_pair=settings["max_false_per_pair"],
     )
 
 
@@ -211,7 +250,9 @@ def main(argv: list[str] | None = None) -> int:
         cfg.setdefault("run", {})["seed"] = args.seed
 
     short = shorten(cfg)
+    start_s = time.perf_counter()
     result = pipeline.run(short)
+    elapsed_s = time.perf_counter() - start_s
     result_score = score(result.detections, short, result.n_cpi)
     report = {
         "scenario": result.scenario_id,
@@ -224,6 +265,11 @@ def main(argv: list[str] | None = None) -> int:
         "hit_ratio": result_score.hit_ratio,
         "hit_ratio_per_ue": result_score.hit_ratio_per_ue,
         "min_hit_ratio": result_score.min_hit_ratio,
+        "false_per_pair": result_score.false_per_pair,
+        "max_false_per_pair": result_score.max_false_per_pair,
+        "n_tracks": len(result.tracks),
+        "n_alerts": len(result.alerts),
+        "elapsed_s": round(elapsed_s, 3),
         "passed": result_score.passed,
     }
     print(json.dumps(report, ensure_ascii=False, indent=2))

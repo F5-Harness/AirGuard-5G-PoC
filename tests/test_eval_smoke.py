@@ -18,10 +18,10 @@ import pytest
 import yaml
 from scipy.constants import c
 
-from airguard import pipeline, stubs
+from airguard import pipeline
 from airguard.eval import smoke
 from airguard.io.config import deep_merge, load_scenario
-from airguard.types import Detection
+from airguard.types import Detection, Track
 
 CARRIER_HZ = 3.75e9
 SRS_PERIOD_S = 2.5e-3
@@ -29,8 +29,10 @@ LAMBDA_M = c / CARRIER_HZ
 RDOT_SPAN_MPS = LAMBDA_M / SRS_PERIOD_S  # λ · prf ≈ 32 m/s: chu kỳ nhập nhằng của rdot_bi
 N_CPI, N_UE = 10, 2  # 3,2 s / 0,32 s
 R_TOL_M, RDOT_TOL_MPS = 9.0, 0.5
+MAX_FALSE_PER_PAIR = 2.0
 
 SMOKE_OVERRIDES: dict[str, Any] = {
+    "run": {"cpi_ms": 320},
     "scenario": {
         "duration_s": 60.0,
         "uav": {"start_m": [300.8, 0.0, 400.0], "velocity_mps": [-5.0, 0.0, 0.0]},
@@ -51,22 +53,15 @@ SMOKE_OVERRIDES: dict[str, Any] = {
             "r_bi_tol_m": R_TOL_M,
             "rdot_bi_tol_mps": RDOT_TOL_MPS,
             "min_hit_ratio": 0.8,
+            "max_false_per_pair": MAX_FALSE_PER_PAIR,
         }
     },
 }
-STEPS = ("simulate", "detect", "track", "assess")
 
 
 @pytest.fixture
 def smoke_cfg(config_dir) -> dict[str, Any]:
     return deep_merge(load_scenario("S1", config_dir), SMOKE_OVERRIDES)
-
-
-@pytest.fixture
-def stub_steps(monkeypatch):
-    """Ghim 4 bước của pipeline về hàm khung, dù ``pipeline.py`` đang import hàm nào."""
-    for name in STEPS:
-        monkeypatch.setattr(pipeline, name, getattr(stubs, name))
 
 
 def _det(cpi: int, ue_id: int, r_bi: float, rdot_bi: float) -> Detection:
@@ -164,14 +159,32 @@ def test_hit_needs_both_errors_within_tolerance(smoke_cfg, dr, drdot, hit):
 
 
 @pytest.mark.parametrize(
-    ("shift", "hit"), [(RDOT_SPAN_MPS, True), (-RDOT_SPAN_MPS, True), (RDOT_SPAN_MPS / 2, False)]
+    ("periods", "hit"), [(1, True), (-1, True), (2, True), (0.5, False), (1.5, False)]
 )
-def test_doppler_aliased_by_one_prf_still_hits(smoke_cfg, shift, hit):
-    # FFT chậm thời gian chỉ đo rdot_bi theo modulo λ · prf: lệch đúng một chu kỳ vẫn là trúng.
+def test_doppler_aliased_by_whole_periods_still_hits(smoke_cfg, periods, hit):
+    # FFT chậm thời gian chỉ đo rdot_bi theo modulo λ · prf: lệch số nguyên chu kỳ vẫn là trúng.
     r_true, rdot_true = smoke.truth_bistatic(smoke_cfg, N_CPI)
-    det = _det(0, 0, float(r_true[0, 0]), float(rdot_true[0, 0] + shift))
+    det = _det(0, 0, float(r_true[0, 0]), float(rdot_true[0, 0] + periods * RDOT_SPAN_MPS))
 
     assert bool(smoke.score([det], smoke_cfg, N_CPI).hits[0, 0]) is hit
+
+
+def test_flipped_doppler_sign_misses(smoke_cfg):
+    # rdot_bi đúng là -3 và -8 m/s: đảo dấu thì lệch 6 và 16 m/s, xa ngưỡng 0,5 m/s.
+    r_true, rdot_true = smoke.truth_bistatic(smoke_cfg, N_CPI)
+    dets = [_det(0, u, float(r_true[0, u]), float(-rdot_true[0, u])) for u in range(N_UE)]
+
+    score = smoke.score(dets, smoke_cfg, N_CPI)
+
+    assert not score.hits.any()
+    assert score.n_false == N_UE
+
+
+def test_rdot_tolerance_must_be_below_half_ambiguity_span(smoke_cfg):
+    # Ngưỡng ≥ λ · prf / 2 thì mọi giá trị rdot_bi đều khớp sau khi tính vòng.
+    smoke_cfg["eval"]["smoke"]["rdot_bi_tol_mps"] = RDOT_SPAN_MPS / 2
+    with pytest.raises(ValueError, match=r"eval\.smoke\.rdot_bi_tol_mps"):
+        smoke.score([], smoke_cfg, N_CPI)
 
 
 def test_detection_counts_only_for_its_own_ue(smoke_cfg):
@@ -192,6 +205,28 @@ def test_false_detections_are_counted_but_do_not_hide_hits(smoke_cfg):
     assert score.hits.all()
     assert score.n_detections == N_CPI * N_UE + N_CPI
     assert score.n_false == N_CPI
+    assert score.false_per_pair == 0.5
+    assert score.passed
+
+
+@pytest.mark.parametrize(("n_false_per_pair", "passed"), [(2, True), (3, False)])
+def test_flood_of_false_detections_fails(smoke_cfg, n_false_per_pair, passed):
+    # Bộ dò báo gần như mọi ô vẫn trúng UAV; max_false_per_pair = 2 chặn trường hợp đó.
+    pairs = [(i, u) for i in range(N_CPI) for u in range(N_UE)]
+    flood = [_det(i, u, 50.0 + 20.0 * k, 0.0) for i, u in pairs for k in range(n_false_per_pair)]
+
+    score = smoke.score(_oracle(smoke_cfg) + flood, smoke_cfg, N_CPI)
+
+    assert score.hit_ratio == 1.0
+    assert score.false_per_pair == n_false_per_pair
+    assert score.passed is passed
+
+
+def test_zero_max_false_per_pair_requires_clean_output(smoke_cfg):
+    smoke_cfg["eval"]["smoke"]["max_false_per_pair"] = 0
+    assert smoke.score(_oracle(smoke_cfg), smoke_cfg, N_CPI).passed
+    extra = [_det(0, 0, 50.0, 0.0)]
+    assert not smoke.score(_oracle(smoke_cfg) + extra, smoke_cfg, N_CPI).passed
 
 
 def test_hit_ratio_per_ue(smoke_cfg):
@@ -252,6 +287,8 @@ def test_scenario_without_duration_raises(smoke_cfg):
         ("min_hit_ratio", 1.1),
         ("min_hit_ratio", True),
         ("r_bi_tol_m", "9"),
+        ("max_false_per_pair", -1.0),
+        ("max_false_per_pair", float("nan")),
     ],
 )
 def test_invalid_smoke_setting_raises(smoke_cfg, key, value):
@@ -260,7 +297,9 @@ def test_invalid_smoke_setting_raises(smoke_cfg, key, value):
         smoke.smoke_settings(smoke_cfg)
 
 
-@pytest.mark.parametrize("key", ["duration_s", "r_bi_tol_m", "rdot_bi_tol_mps", "min_hit_ratio"])
+@pytest.mark.parametrize(
+    "key", ["duration_s", "r_bi_tol_m", "rdot_bi_tol_mps", "min_hit_ratio", "max_false_per_pair"]
+)
 def test_missing_smoke_setting_raises(smoke_cfg, key):
     del smoke_cfg["eval"]["smoke"][key]
     with pytest.raises(ValueError, match=rf"eval\.smoke\.{key}"):
@@ -269,7 +308,13 @@ def test_missing_smoke_setting_raises(smoke_cfg, key):
 
 def test_base_config_has_valid_smoke_settings(config_dir):
     settings = smoke.smoke_settings(load_scenario("S1", config_dir))
-    assert set(settings) == {"duration_s", "r_bi_tol_m", "rdot_bi_tol_mps", "min_hit_ratio"}
+    assert set(settings) == {
+        "duration_s",
+        "r_bi_tol_m",
+        "rdot_bi_tol_mps",
+        "min_hit_ratio",
+        "max_false_per_pair",
+    }
 
 
 # --- Dòng lệnh ---------------------------------------------------------------------------
@@ -286,11 +331,46 @@ def smoke_config_dir(tmp_path, smoke_cfg):
     return tmp_path
 
 
+@pytest.fixture
+def fake_steps(monkeypatch):
+    """Thay 4 bước của pipeline bằng hàm giả của test, không phụ thuộc mô-đun nào đã nối.
+
+    Kênh toàn 0 cho nhanh; ``detect`` báo mỗi UE một đỉnh ở ``r_bi = rdot_bi = 0`` (như hàm
+    khung); ``track`` cho một track mỗi CPI có phát hiện; ``assess`` không cảnh báo gì.
+    """
+
+    def simulate(cfg, rng, t_start=0.0):
+        ch = cfg["channel"]
+        shape = (len(ch["ues_m"]), ch["gnb_antennas"], ch["num_tones"], ch["srs_per_cpi"])
+        return np.zeros(shape, dtype=complex)
+
+    def detect(h, cfg, cpi):
+        return [_det(cpi, u, 0.0, 0.0) for u in range(h.shape[0])]
+
+    def track(detections, cfg):
+        cpis = sorted({d.cpi for d in detections})
+        return [Track(track_id=0, cpi=i, x=0.0, y=0.0, z=0.0, vx=0.0, vy=0.0, vz=0.0) for i in cpis]
+
+    def assess(tracks, cfg):
+        return []
+
+    for name, fn in {
+        "simulate": simulate,
+        "detect": detect,
+        "track": track,
+        "assess": assess,
+    }.items():
+        monkeypatch.setattr(pipeline, name, fn)
+
+
 def _report(capsys) -> dict[str, Any]:
-    return json.loads(capsys.readouterr().out)
+    report = json.loads(capsys.readouterr().out)
+    elapsed_s = report.pop("elapsed_s")
+    assert isinstance(elapsed_s, float) and elapsed_s >= 0.0
+    return report
 
 
-def test_cli_fails_with_stub_detector(smoke_config_dir, stub_steps, capsys):
+def test_cli_fails_with_detector_off_target(smoke_config_dir, fake_steps, capsys):
     code = smoke.main(["--scenario", "S1", "--seed", "7", "--config-dir", str(smoke_config_dir)])
 
     report = _report(capsys)
@@ -300,7 +380,7 @@ def test_cli_fails_with_stub_detector(smoke_config_dir, stub_steps, capsys):
     assert report["n_cpi"] == N_CPI
 
 
-def test_cli_passes_with_detector_on_target(smoke_config_dir, stub_steps, monkeypatch, capsys):
+def test_cli_passes_with_detector_on_target(smoke_config_dir, fake_steps, monkeypatch, capsys):
     def oracle_detect(h, cfg, cpi):
         r_true, rdot_true = smoke.truth_bistatic(cfg, cpi + 1)
         return [_det(cpi, u, float(r_true[cpi, u]), float(rdot_true[cpi, u])) for u in range(N_UE)]
@@ -322,5 +402,9 @@ def test_cli_passes_with_detector_on_target(smoke_config_dir, stub_steps, monkey
         "hit_ratio": 1.0,
         "hit_ratio_per_ue": [1.0, 1.0],
         "min_hit_ratio": 0.8,
+        "false_per_pair": 0.0,
+        "max_false_per_pair": MAX_FALSE_PER_PAIR,
+        "n_tracks": N_CPI,
+        "n_alerts": 0,
         "passed": True,
     }

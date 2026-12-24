@@ -53,7 +53,9 @@ jobs:
             uv run python -m airguard --scenario "$s" --seed 7
             echo "::endgroup::"
           done
-      # Tự bật khi có src/airguard/eval/smoke.py (Sprint 2)
+      # Tự bật khi có src/airguard/eval/smoke.py (#2). Yêu cầu chạy dưới 30 s; quá 2 phút
+      # thì coi như treo. Thời gian chạy pipeline in ở elapsed_s trong báo cáo.
       - name: Smoke test (S1, seed 7)
         if: hashFiles('src/airguard/eval/smoke.py') != ''
+        timeout-minutes: 2
         run: uv run python -m airguard.eval.smoke --scenario S1 --seed 7
