@@ -11,6 +11,7 @@ Cần biết gì thì mở file nào. Mỗi chủ đề một file nguồn: sử
 | Viết test, mức rủi ro PR, baseline hồi quy, CI | [TESTING.md](TESTING.md) |
 | Tệp, cột, đơn vị của dữ liệu giữa Python và giao diện; mock run | [data-contract.md](data-contract.md) |
 | Bộ skill, agent và cấu hình Claude Code của nhóm | [.claude/README.md](../.claude/README.md) |
+| Hồ sơ dự thi, mục 5: vai trò của 5G | [ho-so/muc-5-vai-tro-5g.md](ho-so/muc-5-vai-tro-5g.md) |
 | Dữ liệu GeoJSON vùng cấm | [data/geo/README.md](../data/geo/README.md) |
 | Ai phụ trách mô-đun nào | [.github/CODEOWNERS](../.github/CODEOWNERS) |
 
