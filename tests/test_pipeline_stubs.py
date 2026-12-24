@@ -1,14 +1,30 @@
-"""Pipeline nối 4 hàm khung: chạy hết, đúng kiểu, đúng shape, tái hiện được theo seed."""
+"""Pipeline nối 4 bước: đúng hợp đồng dữ liệu, tái hiện được theo seed.
+
+Hai nhóm test:
+
+* Test hợp đồng (không ghim bước nào): chạy với các bước mà ``pipeline.py`` đang import,
+  chỉ kiểm kiểu dữ liệu và tính tái hiện. Phải vẫn xanh khi thay hàm giả bằng hàm thật.
+* Test dùng fixture ``stub_steps``: ghim cả 4 bước về ``airguard.stubs`` để kiểm luồng
+  dữ liệu với kết quả biết trước, không phụ thuộc ``pipeline.py`` đang nối hàm nào.
+"""
 
 import numpy as np
 import pytest
 
-from airguard import stubs
+from airguard import pipeline, stubs
 from airguard.pipeline import RunResult, run
 from airguard.types import ALERT_LEVELS, Alert, Detection, Track
 
 N_UE, N_ANT, N_TONE, N_SRS = 2, 2, 16, 8  # khớp SMALL_RUN_OVERRIDES trong conftest
 N_CPI = 3
+STEPS = ("simulate", "detect", "track", "assess")
+
+
+@pytest.fixture
+def stub_steps(monkeypatch):
+    """Ghim 4 bước của pipeline về hàm khung, dù ``pipeline.py`` đang import hàm nào."""
+    for name in STEPS:
+        monkeypatch.setattr(pipeline, name, getattr(stubs, name))
 
 
 def test_simulate_stub_shape_and_dtype_follow_config(small_cfg):
@@ -41,6 +57,7 @@ def test_run_returns_contract_types_for_every_step(small_cfg):
     assert all(isinstance(a, Alert) for a in result.alerts)
 
 
+@pytest.mark.usefixtures("stub_steps")
 def test_run_produces_one_detection_per_ue_per_cpi(small_cfg):
     result = run(small_cfg)
 
@@ -51,6 +68,7 @@ def test_run_produces_one_detection_per_ue_per_cpi(small_cfg):
     np.testing.assert_allclose([d.power_db for d in result.detections], 0.0, atol=1.2)
 
 
+@pytest.mark.usefixtures("stub_steps")
 def test_run_alerts_follow_tracks_at_end_of_each_cpi(small_cfg):
     result = run(small_cfg)
 
@@ -66,6 +84,7 @@ def test_run_same_seed_gives_identical_result(small_cfg):
     assert run(small_cfg) == run(small_cfg)
 
 
+@pytest.mark.usefixtures("stub_steps")
 def test_run_different_rng_changes_detections(small_cfg):
     a = run(small_cfg, rng=np.random.default_rng(1))
     b = run(small_cfg, rng=np.random.default_rng(2))
