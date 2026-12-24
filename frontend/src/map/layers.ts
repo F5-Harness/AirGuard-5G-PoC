@@ -3,6 +3,7 @@ import { PathLayer, PolygonLayer, ScatterplotLayer, TextLayer } from '@deck.gl/l
 import { LEVEL_INFO } from '../components/levels'
 import type { Meta, Run } from '../data/schema'
 import { formatClock, type TrackState } from '../data/select'
+import { clusterWatch, metersPerPixel, ringsVisible, type Cluster } from './cluster'
 import { tokenRgb } from './colors'
 
 export function buildLayers(
@@ -10,6 +11,8 @@ export function buildLayers(
   states: TrackState[],
   selectedId: string | null,
   onSelect: (id: string) => void,
+  zoom: number | null,
+  onExpand: (cluster: Cluster) => void,
 ): Layer[] {
   const { lon_deg, lat_deg } = run.meta.origin
   // Toạ độ mục tiêu là mét ENU quanh origin, không cần đổi sang kinh vĩ độ
@@ -17,8 +20,13 @@ export function buildLayers(
     coordinateSystem: 'meter-offsets' as const,
     coordinateOrigin: [lon_deg, lat_deg, 0] as [number, number, number],
   }
+  // các dấu cách nhau dưới 36 px thì gom
+  const { singles, clusters } =
+    zoom === null
+      ? { singles: states, clusters: [] }
+      : clusterWatch(states, 36 * metersPerPixel(zoom, lat_deg), selectedId)
   const selected = states.filter((s) => s.id === selectedId)
-  const labelled = states.filter(
+  const labelled = singles.filter(
     (s) => s.id === selectedId || s.current.level === 'danger' || s.lost,
   )
 
@@ -36,7 +44,7 @@ export function buildLayers(
   const trails = new PathLayer<TrackState>({
     ...meters,
     id: 'trails',
-    data: states.filter((s) => s.trail.length > 1),
+    data: singles.filter((s) => s.trail.length > 1),
     getPath: (s) => s.trail,
     getColor: (s) => [...tokenRgb(s.current.level), s.id === selectedId ? 255 : 90],
     getWidth: (s) => (s.id === selectedId ? 4 : 2),
@@ -65,7 +73,7 @@ export function buildLayers(
   const markers = new TextLayer<TrackState>({
     ...meters,
     id: 'uavs',
-    data: states,
+    data: singles,
     getPosition: (s) => s.position,
     getText: (s) => LEVEL_INFO[s.current.level].symbol,
     getColor: (s) => [...tokenRgb(s.current.level), s.lost ? 110 : 255],
@@ -94,6 +102,62 @@ export function buildLayers(
     backgroundPadding: [6, 3],
   })
 
+  // vòng tầm quanh gNB, mỗi vòng cách nhau 250 m
+  const [gx, gy] = run.meta.gnb_m
+  const radii_m = [250, 500, 750, 1000]
+  const showRings = zoom !== null && ringsVisible(zoom, lat_deg)
+  const rings = new ScatterplotLayer<number>({
+    ...meters,
+    id: 'rings',
+    visible: showRings,
+    data: radii_m,
+    getPosition: () => [gx, gy, 0],
+    getRadius: (r) => r,
+    filled: false,
+    stroked: true,
+    getLineColor: [...tokenRgb('accent'), 45],
+    getLineWidth: 1,
+    lineWidthUnits: 'pixels',
+  })
+  const ringLabels = new TextLayer<{ text: string; y: number }>({
+    ...meters,
+    id: 'ring-labels',
+    visible: showRings,
+    data: [{ text: 'gNB', y: gy }, ...radii_m.map((r) => ({ text: `${r} m`, y: gy + r }))],
+    getPosition: (d) => [gx, d.y, 0],
+    getText: (d) => d.text,
+    getColor: [...tokenRgb('muted'), 190],
+    getSize: 11,
+    fontFamily: 'JetBrains Mono, monospace',
+  })
+
+  const clusterDots = new ScatterplotLayer<Cluster>({
+    ...meters,
+    id: 'clusters',
+    data: clusters,
+    getPosition: (c) => c.position,
+    getRadius: 20,
+    radiusUnits: 'pixels',
+    getFillColor: tokenRgb('watch-soft'),
+    stroked: true,
+    getLineColor: tokenRgb('watch'),
+    getLineWidth: 2,
+    lineWidthUnits: 'pixels',
+    pickable: true,
+    onClick: ({ object }) => object && onExpand(object),
+  })
+  const clusterCounts = new TextLayer<Cluster>({
+    ...meters,
+    id: 'cluster-counts',
+    data: clusters,
+    getPosition: (c) => c.position,
+    getText: (c) => `+${c.ids.length}`,
+    getColor: tokenRgb('ink'),
+    getSize: 13,
+    fontWeight: 700,
+    characterSet: 'auto',
+  })
+
   // dấu UAV vẽ sau nhãn để nhãn của mục tiêu khác không che mất mức cảnh báo
-  return [zones, trails, halo, labels, markers]
+  return [rings, ringLabels, zones, trails, halo, clusterDots, clusterCounts, labels, markers]
 }

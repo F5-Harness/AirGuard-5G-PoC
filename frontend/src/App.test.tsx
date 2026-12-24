@@ -97,3 +97,33 @@ test('tham số fixture lạ thì báo lỗi', async () => {
   render(<App />)
   expect((await screen.findByRole('alert')).textContent).toContain('1 hoặc 30')
 })
+
+test('Báo giả không đổi mức, chỉ bỏ khỏi mục ưu tiên, và hoàn tác được', async () => {
+  await openAtEnd()
+  fireEvent.click(screen.getByRole('button', { name: 'Báo giả' }))
+  expect(row('UAV-01').textContent).toContain('Báo giả')
+  expect(row('UAV-01').textContent).toContain('Nguy hiểm')
+  const banner = screen.getByRole('status')
+  expect(banner.textContent).toContain('3 UAV nguy hiểm')
+  expect(banner.textContent).toContain('Ưu tiên: UAV-02')
+  fireEvent.click(screen.getByRole('button', { name: 'Bỏ báo giả' }))
+  expect(row('UAV-01').textContent).toContain('Chưa xác nhận')
+})
+
+test('cuộn xuống mà có cảnh báo mới thì hiện nút về đầu danh sách', async () => {
+  open('?fixture=1')
+  render(<App />)
+  await screen.findByText('bản đồ')
+  act(() => {
+    useRunStore.getState().togglePlay()
+    useRunStore.getState().seek(10)
+  })
+  const list = screen.getByRole('region', { name: 'Danh sách cuộn' })
+  const newAlert = () => screen.queryByRole('button', { name: /Có cảnh báo mới/ })
+  list.scrollTop = 200
+  expect(newAlert()).toBeNull()
+  act(() => useRunStore.getState().seek(30)) // UAV-01 lên Cảnh báo ở giây 24
+  fireEvent.click(newAlert()!)
+  expect(list.scrollTop).toBe(0)
+  expect(newAlert()).toBeNull()
+})

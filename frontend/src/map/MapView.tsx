@@ -3,15 +3,22 @@ import { setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useMemo, useRef, useState } from 'react'
-import { AttributionControl, Map as MapGL, useControl } from 'react-map-gl/maplibre'
+import {
+  AttributionControl,
+  Map as MapGL,
+  Marker,
+  useControl,
+  type MapInstance,
+} from 'react-map-gl/maplibre'
 import { LEVEL_INFO } from '../components/levels'
 import type { Run } from '../data/schema'
 import type { TrackState } from '../data/select'
 import { useRunStore } from '../data/store'
 import { useTrackStates } from '../features/useTrackStates'
+import { metersPerPixel, ringsVisible } from './cluster'
 import { tokenHex } from './colors'
 import { buildLayers } from './layers'
-import { lonLatBounds } from './view'
+import { lonLatBounds, toLonLat } from './view'
 
 // OpenFreeMap: không cần key; ghi nguồn do MapLibre tự hiện từ style
 const BASEMAP_URL = 'https://tiles.openfreemap.org/styles/dark'
@@ -36,6 +43,8 @@ export function MapView({ run }: { run: Run }) {
   const select = useRunStore((s) => s.select)
   const [offline, setOffline] = useState(false)
   const styled = useRef(false)
+  const [map, setMap] = useState<MapInstance | null>(null)
+  const [zoom, setZoom] = useState<number | null>(null)
   const states = useTrackStates(run)
   const offlineStyle = useMemo(
     () => ({
@@ -52,9 +61,22 @@ export function MapView({ run }: { run: Run }) {
     [],
   )
 
+  const lonLat = toLonLat(run.meta.origin)
+  const [gx, gy] = run.meta.gnb_m
+  const [gnbLon, gnbLat] = lonLat(gx, gy)
+  // đường kính vệt quét trên màn hình, khớp vòng tầm 1000 m
+  const { lat_deg } = run.meta.origin
+  const sweep_px =
+    zoom !== null && ringsVisible(zoom, lat_deg) ? 2000 / metersPerPixel(zoom, lat_deg) : 0
+
   return (
     <>
       <MapGL
+        onLoad={(e) => {
+          setMap(e.target)
+          setZoom(e.target.getZoom())
+        }}
+        onZoom={(e) => setZoom(e.viewState.zoom)}
         initialViewState={{
           bounds: lonLatBounds(run),
           fitBoundsOptions: { padding: panelPadding(), maxZoom: 17 },
@@ -71,7 +93,12 @@ export function MapView({ run }: { run: Run }) {
         {/* góc dưới trái để không nằm dưới thanh phát */}
         <AttributionControl position="bottom-left" compact={false} />
         <DeckOverlay
-          layers={buildLayers(run, states, selectedId, select)}
+          layers={buildLayers(run, states, selectedId, select, zoom, ({ position }) =>
+            map?.easeTo({
+              center: lonLat(position[0], position[1]),
+              zoom: (zoom ?? 12) + 1.5,
+            }),
+          )}
           getTooltip={({ object }) => {
             const state = object as Partial<TrackState> | null | undefined
             return state?.current
@@ -79,6 +106,39 @@ export function MapView({ run }: { run: Run }) {
               : null
           }}
         />
+        {/* vệt quét chỉ để trang trí; hệ thống không phải radar quay */}
+        {sweep_px > 0 && (
+          <Marker longitude={gnbLon} latitude={gnbLat} style={{ pointerEvents: 'none' }}>
+            <div
+              aria-hidden="true"
+              className="animate-[spin_6s_linear_infinite] rounded-full motion-reduce:hidden"
+              style={{
+                width: sweep_px,
+                height: sweep_px,
+                background:
+                  'conic-gradient(transparent 0 300deg, color-mix(in srgb, var(--color-accent) 14%, transparent) 360deg)',
+              }}
+            />
+          </Marker>
+        )}
+        {states
+          .filter((s) => s.current.level === 'danger' && !s.lost)
+          .map((s) => {
+            const [longitude, latitude] = lonLat(s.position[0], s.position[1])
+            return (
+              <Marker
+                key={s.id}
+                longitude={longitude}
+                latitude={latitude}
+                style={{ pointerEvents: 'none' }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="block size-11 animate-ping rounded-full border-2 border-danger motion-reduce:hidden"
+                />
+              </Marker>
+            )
+          })}
       </MapGL>
       {offline && (
         <p

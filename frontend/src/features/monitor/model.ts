@@ -4,13 +4,18 @@ import type { TrackState } from '../../data/select'
 // Suy ra những gì màn Giám sát hiển thị từ dữ liệu của Python. Không tự tính mức cảnh báo.
 const rank = (level: Level) => LEVELS.indexOf(level)
 
-export type Acks = Record<string, Level> // mã mục tiêu -> mức lúc bấm Xác nhận
+// Người trực đánh dấu; chỉ lưu trong phiên, không đổi mức của Python
+export type Mark = { kind: 'ack' | 'false'; level: Level }
+export type Marks = Readonly<Record<string, Mark>>
 
-export const isAcked = (s: TrackState, acks: Acks) =>
-  s.id in acks && rank(acks[s.id]) >= rank(s.current.level)
+// Đánh dấu chỉ áp cho mức lúc bấm trở xuống: mức tăng thì phải xem lại
+export function markOf(s: TrackState, marks: Marks): Mark['kind'] | undefined {
+  const mark = marks[s.id]
+  return mark && rank(mark.level) >= rank(s.current.level) ? mark.kind : undefined
+}
 
-export const needsAck = (s: TrackState, acks: Acks) =>
-  s.current.level !== 'watch' && !isAcked(s, acks)
+export const needsAck = (s: TrackState, marks: Marks) =>
+  s.current.level !== 'watch' && !markOf(s, marks)
 
 // Mức cao trước, đang thấy trước, gần vùng trước
 export const byRisk = (a: TrackState, b: TrackState) =>
@@ -19,8 +24,8 @@ export const byRisk = (a: TrackState, b: TrackState) =>
   a.current.distance_m - b.current.distance_m ||
   a.id.localeCompare(b.id)
 
-export function nextTarget(states: TrackState[], acks: Acks, selectedId: string | null) {
-  const pending = states.filter((s) => needsAck(s, acks)).sort(byRisk)
+export function nextTarget(states: TrackState[], marks: Marks, selectedId: string | null) {
+  const pending = states.filter((s) => needsAck(s, marks)).sort(byRisk)
   const at = pending.findIndex((s) => s.id === selectedId)
   return pending[(at + 1) % pending.length]
 }

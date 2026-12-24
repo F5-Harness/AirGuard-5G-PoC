@@ -1,13 +1,13 @@
 import { AlertBadge } from '../../components/AlertBadge'
 import { formatClock, type TrackState } from '../../data/select'
 import { useRunStore } from '../../data/store'
-import { CARD } from '../format'
+import { CARD, LIFT } from '../format'
 import { levelEvents } from './model'
 
 export function Events({ states }: { states: TrackState[] }) {
   const select = useRunStore((s) => s.select)
   return (
-    <section aria-labelledby="events" className={`${CARD} flex h-36 shrink-0 flex-col p-4`}>
+    <section aria-labelledby="events" className={`${CARD} ${LIFT} flex h-36 shrink-0 flex-col p-4`}>
       <h2 id="events" className="mb-1 font-bold">
         Diễn biến
       </h2>

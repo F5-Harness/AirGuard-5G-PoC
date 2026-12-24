@@ -14,11 +14,11 @@ export function Monitor({ run }: { run: Run }) {
   const states = useTrackStates(run)
   const selectedId = useRunStore((s) => s.selectedId)
   const select = useRunStore((s) => s.select)
-  const acks = useRunStore((s) => s.acks)
+  const marks = useRunStore((s) => s.marks)
   const target = states.find((s) => s.id === selectedId)
   const urgent = nextTarget(
     states.filter((s) => !s.lost),
-    acks,
+    marks,
     null,
   )?.id
 

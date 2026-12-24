@@ -1,5 +1,5 @@
 import { formatClock, type TrackState } from '../../data/select'
-import { CARD, meters } from '../format'
+import { CARD, LIFT, meters } from '../format'
 import { heading, secondsInZone } from './model'
 
 export function Detail({ target, cpi_s }: { target: TrackState | undefined; cpi_s: number }) {
@@ -19,7 +19,7 @@ export function Detail({ target, cpi_s }: { target: TrackState | undefined; cpi_
     ['Trong vùng', inZone_s === null ? '—' : `${inZone_s.toFixed(1)} s`],
   ]
   return (
-    <section aria-labelledby="detail" className={`${CARD} min-h-0 overflow-auto p-5`}>
+    <section aria-labelledby="detail" className={`${CARD} ${LIFT} min-h-0 overflow-auto p-5`}>
       <h2 id="detail" className="mb-2 font-bold">
         {id} đang chọn
       </h2>

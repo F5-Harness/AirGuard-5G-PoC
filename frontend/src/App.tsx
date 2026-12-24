@@ -45,7 +45,13 @@ export default function App() {
           ))}
         </nav>
         <div className="absolute top-6 right-8 flex max-w-[22rem] flex-wrap justify-end gap-x-3 gap-y-1 text-xs text-muted">
-          <p className="font-bold text-ink">Dữ liệu mô phỏng</p>
+          <p className="font-bold text-ink">
+            <span
+              aria-hidden="true"
+              className="mr-1.5 inline-block size-2 animate-pulse rounded-full bg-accent motion-reduce:animate-none"
+            />
+            Dữ liệu mô phỏng
+          </p>
           {run?.meta.mock && (
             <>
               <p>Dữ liệu mẫu ({isFixture ? 'fixture' : 'mock'})</p>

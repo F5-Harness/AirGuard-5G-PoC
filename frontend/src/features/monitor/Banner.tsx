@@ -2,16 +2,17 @@ import { LEVEL_INFO } from '../../components/levels'
 import type { TrackState } from '../../data/select'
 import { useRunStore } from '../../data/store'
 import { meters } from '../format'
-import { byRisk, needsAck } from './model'
+import { byRisk, markOf, needsAck } from './model'
 
 export function Banner({ states }: { states: TrackState[] }) {
-  const acks = useRunStore((s) => s.acks)
+  const marks = useRunStore((s) => s.marks)
   const live = states.filter((s) => !s.lost)
   const level = (['danger', 'warning'] as const).find((l) =>
     live.some((s) => s.current.level === l),
   )
   const group = live.filter((s) => s.current.level === level).sort(byRisk)
-  const first = group.find((s) => needsAck(s, acks)) ?? group[0]
+  const first =
+    group.find((s) => needsAck(s, marks)) ?? group.find((s) => markOf(s, marks) !== 'false')
   // mục tiêu đang cảnh báo mà mất tín hiệu thì không được biến khỏi banner
   const lost = states.filter((s) => s.lost && s.current.level !== 'watch')
   const tone = level ?? (lost.length > 0 ? 'danger' : 'watch')
@@ -31,15 +32,20 @@ export function Banner({ states }: { states: TrackState[] }) {
   return (
     <section
       role="status"
-      className={`pointer-events-auto rounded-card border px-5 py-4 shadow-card backdrop-blur ${LEVEL_INFO[tone].colors} ${tone === 'watch' ? 'border-line' : 'border-current'}`}
+      className={`pointer-events-auto animate-rise rounded-card border px-5 py-4 backdrop-blur motion-reduce:animate-none ${LEVEL_INFO[tone].colors} ${tone === 'watch' ? 'border-line' : 'border-current'} ${tone === 'danger' ? 'shadow-glow' : 'shadow-card'}`}
     >
       <p className="text-3xl font-extrabold uppercase">
-        {LEVEL_INFO[tone].symbol} {title}
+        <span className={tone === 'watch' ? '' : 'animate-pulse motion-reduce:animate-none'}>
+          {LEVEL_INFO[tone].symbol}
+        </span>{' '}
+        {title}
       </p>
       <p className="mt-1 text-sm text-ink">
         {first
           ? `Ưu tiên: ${first.id} ${where}${group.length > 1 ? ` · còn ${group.length - 1} mục tiêu khác` : ''}`
-          : `Đang theo dõi ${live.length} mục tiêu`}
+          : group.length > 0
+            ? 'Các mục tiêu này đã được đánh dấu báo giả'
+            : `Đang theo dõi ${live.length} mục tiêu`}
       </p>
       {lost.map((s) => (
         <p key={s.id} className="mt-1 text-sm text-ink">

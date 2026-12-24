@@ -48,6 +48,8 @@ Tương phản chữ phải từ 4.5:1. `frontend/src/tokens.test.ts` kiểm tra
 
 * Khoảng cách theo thang 4 px của Tailwind: trong thẻ `p-5`, giữa các phần tử `gap-2` đến `gap-4`, lề màn hình `p-8`.
 * Thẻ: `rounded-card`, `border-line`, `shadow-card`. Nhãn và nút: `rounded-full`.
+* Banner Nguy hiểm dùng `shadow-glow`. Thẻ trượt vào bằng `animate-rise`.
+* Mọi chuyển động phải tắt được khi hệ điều hành bật giảm chuyển động (`motion-reduce:`).
 
 ## Chạy
 

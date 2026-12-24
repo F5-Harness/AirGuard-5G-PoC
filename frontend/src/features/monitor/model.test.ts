@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Level, Sample } from '../../data/schema'
 import type { TrackState } from '../../data/select'
-import { groupByLevel, heading, isAcked, levelEvents, nextTarget, secondsInZone } from './model'
+import { groupByLevel, heading, levelEvents, markOf, nextTarget, secondsInZone } from './model'
 
 const sample = (cpi: number, level: Level, distance_m = 100): Sample => ({
   cpi,
@@ -47,14 +47,14 @@ test('nhóm từ mức cao xuống, trong nhóm theo mã và mục mất tín hi
   ])
 })
 
-test('xác nhận còn hiệu lực khi mức giữ nguyên hoặc hạ, mất hiệu lực khi mức tăng', () => {
-  const acks = { 'UAV-01': 'warning' as const }
-  expect(isAcked(track('UAV-01', [sample(0, 'warning')]), acks)).toBe(true)
-  expect(isAcked(track('UAV-01', [sample(0, 'watch')]), acks)).toBe(true)
-  expect(isAcked(track('UAV-01', [sample(0, 'danger')]), acks)).toBe(false)
+test('đánh dấu còn hiệu lực khi mức giữ nguyên hoặc hạ, mất hiệu lực khi mức tăng', () => {
+  const marks = { 'UAV-01': { kind: 'false', level: 'warning' } } as const
+  expect(markOf(track('UAV-01', [sample(0, 'warning')]), marks)).toBe('false')
+  expect(markOf(track('UAV-01', [sample(0, 'watch')]), marks)).toBe('false')
+  expect(markOf(track('UAV-01', [sample(0, 'danger')]), marks)).toBeUndefined()
 })
 
-test('Kế tiếp đi qua các mục tiêu chưa xác nhận theo nguy cơ rồi quay vòng', () => {
+test('Kế tiếp đi qua các mục tiêu chưa đánh dấu theo nguy cơ rồi quay vòng', () => {
   const states = [
     track('UAV-01', [sample(0, 'warning')]),
     track('UAV-02', [sample(0, 'danger', 0)]),
@@ -66,7 +66,7 @@ test('Kế tiếp đi qua các mục tiêu chưa xác nhận theo nguy cơ rồi
   expect(next('UAV-02')).toBe('UAV-04')
   expect(next('UAV-04')).toBe('UAV-01')
   expect(next('UAV-01')).toBe('UAV-02')
-  expect(nextTarget(states, { 'UAV-02': 'danger' }, null)?.id).toBe('UAV-04')
+  expect(nextTarget(states, { 'UAV-02': { kind: 'ack', level: 'danger' } }, null)?.id).toBe('UAV-04')
   expect(nextTarget([states[2]], {}, null)).toBeUndefined()
 })
 

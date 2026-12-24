@@ -1,8 +1,8 @@
 import type { Level } from '../../data/schema'
 import type { TrackState } from '../../data/select'
 import { useRunStore } from '../../data/store'
-import { BUTTON, CARD, PRIMARY } from '../format'
-import { isAcked, nextTarget } from './model'
+import { BUTTON, CARD, LIFT, PRIMARY } from '../format'
+import { markOf, nextTarget } from './model'
 
 // Hệ thống chỉ gợi ý; dừng bay hay không do con người quyết
 const ADVICE: Record<Level, string> = {
@@ -12,13 +12,16 @@ const ADVICE: Record<Level, string> = {
 }
 
 export function Actions({ target, states }: { target: TrackState; states: TrackState[] }) {
-  const acks = useRunStore((s) => s.acks)
-  const ack = useRunStore((s) => s.ack)
+  const marks = useRunStore((s) => s.marks)
+  const mark = useRunStore((s) => s.mark)
+  const unmark = useRunStore((s) => s.unmark)
   const select = useRunStore((s) => s.select)
   const { id, current } = target
-  const next = nextTarget(states, acks, id)
+  const next = nextTarget(states, marks, id)
+  const kind = markOf(target, marks)
+  const quiet = current.level === 'watch'
   return (
-    <section className={`${CARD} p-5`}>
+    <section className={`${CARD} ${LIFT} p-5`}>
       <p className="font-bold">
         Đề xuất cho {id}: {ADVICE[current.level]}
       </p>
@@ -26,10 +29,20 @@ export function Actions({ target, states }: { target: TrackState; states: TrackS
         <button
           type="button"
           className={PRIMARY}
-          disabled={current.level === 'watch' || isAcked(target, acks)}
-          onClick={() => ack(id, current.level)}
+          disabled={quiet || kind === 'ack'}
+          onClick={() => mark(id, { kind: 'ack', level: current.level })}
         >
           Xác nhận {id}
+        </button>
+        <button
+          type="button"
+          className={BUTTON}
+          disabled={quiet}
+          onClick={() =>
+            kind === 'false' ? unmark(id) : mark(id, { kind: 'false', level: current.level })
+          }
+        >
+          {kind === 'false' ? 'Bỏ báo giả' : 'Báo giả'}
         </button>
         <button
           type="button"
