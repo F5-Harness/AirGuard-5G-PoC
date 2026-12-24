@@ -188,7 +188,19 @@ def range_doppler_spectrum(
     tone_spacing_hz = _positive_float("channel.tone_spacing_hz", ch["tone_spacing_hz"])
     srs_period_s = _positive_float("channel.srs_period_s", ch["srs_period_s"])
 
-    rd_cfg = cfg.get("dsp", {}).get("range_doppler", {})
+    dsp_cfg = cfg.get("dsp")
+    if dsp_cfg is None:
+        dsp_cfg = {}
+    elif not isinstance(dsp_cfg, Mapping):
+        raise TypeError(f"cfg['dsp'] must be a mapping or None, got {type(dsp_cfg).__name__}")
+
+    rd_cfg = dsp_cfg.get("range_doppler")
+    if rd_cfg is None:
+        rd_cfg = {}
+    elif not isinstance(rd_cfg, Mapping):
+        raise TypeError(
+            f"cfg['dsp']['range_doppler'] must be a mapping or None, got {type(rd_cfg).__name__}"
+        )
     win_name = rd_cfg.get("window", "hann") if window is None else window
     if not isinstance(win_name, str):
         raise TypeError(f"window must be a string, got {type(win_name).__name__} {win_name!r}")
