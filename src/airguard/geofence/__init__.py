@@ -1,6 +1,6 @@
-"""Vùng cấm bay quanh Tân Sơn Nhất và mức cảnh báo.
+"""Restricted airspace geofencing around Tan Son Nhat Airport and alert levels.
 
-Phụ trách: @NgoHoangThaiDuong (V2); phần tọa độ OSM → ENU (#28) do @PasserineVKK hỗ trợ.
+Owner: @NgoHoangThaiDuong (V2); OSM-to-ENU coordinate utilities (#28) by @PasserineVKK.
 """
 
 from airguard.geofence.coordinates import (
