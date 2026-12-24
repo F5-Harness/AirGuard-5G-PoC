@@ -35,15 +35,15 @@ make app          # mở giao diện Streamlit tại http://localhost:8501
 
 ```
 src/airguard/
-├── channel/    bộ sinh kênh H[k, m]             V1 (chưa chốt)
+├── channel/    bộ sinh kênh H[k, m]             @pd-phuc
 ├── dsp/        SVD, Range-Doppler, CFAR         @PasserineVKK
 ├── tracker/    Gauss-Newton, EKF, Hungarian     @PasserineVKK
-├── geofence/   vùng cấm, mức cảnh báo           @pd-phuc
+├── geofence/   vùng cấm, mức cảnh báo           @NgoHoangThaiDuong
 ├── io/         schema, đọc ghi dữ liệu, config  @ThachTheStone
 └── eval/       chỉ số, runner Monte Carlo       @ThachTheStone
-app/            giao diện Streamlit              @pd-phuc
+app/            giao diện Streamlit              @NgoHoangThaiDuong
 config/         base.yaml + scenarios/S1..S4.yaml
-data/geo/       GeoJSON vùng cấm Tân Sơn Nhất    @pd-phuc
+data/geo/       GeoJSON vùng cấm Tân Sơn Nhất    @NgoHoangThaiDuong
 tests/          pytest, đặt tên test_<mô-đun>_<chủ đề>.py
 results/        kết quả chạy, không commit (đã có trong .gitignore)
 ```
