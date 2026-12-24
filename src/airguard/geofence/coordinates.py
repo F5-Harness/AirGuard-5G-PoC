@@ -73,9 +73,19 @@ def origin_from_config(cfg: Mapping[str, Any]) -> EnuOrigin:
         KeyError: Neither ``geofence.origin_wgs84`` nor ``channel.origin_wgs84`` is defined.
         ValueError, TypeError: Invalid origin coordinate values.
     """
-    raw = cfg.get("geofence", {}).get("origin_wgs84")
+    geofence_cfg = cfg.get("geofence")
+    if geofence_cfg is not None and not isinstance(geofence_cfg, Mapping):
+        raise TypeError(
+            f"cfg['geofence'] must be a mapping or None, got {type(geofence_cfg).__name__}"
+        )
+    raw = geofence_cfg.get("origin_wgs84") if geofence_cfg is not None else None
     if raw is None:
-        raw = cfg.get("channel", {}).get("origin_wgs84")
+        channel_cfg = cfg.get("channel")
+        if channel_cfg is not None and not isinstance(channel_cfg, Mapping):
+            raise TypeError(
+                f"cfg['channel'] must be a mapping or None, got {type(channel_cfg).__name__}"
+            )
+        raw = channel_cfg.get("origin_wgs84") if channel_cfg is not None else None
     if raw is None:
         raise KeyError("Missing origin_wgs84 in cfg['geofence'] or cfg['channel']")
     return EnuOrigin(
@@ -222,6 +232,8 @@ def geojson_feature_to_enu(
     lons = pts[:, 0]
     lats = pts[:, 1]
     if alt_m is not None:
+        if isinstance(alt_m, bool) or not isinstance(alt_m, numbers.Real):
+            raise TypeError(f"alt_m must be a real number, got {type(alt_m).__name__} {alt_m!r}")
         alts: ArrayLike = float(alt_m)
     elif pts.shape[1] >= 3:
         alts = pts[:, 2]
