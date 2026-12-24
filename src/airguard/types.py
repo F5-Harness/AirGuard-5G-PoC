@@ -9,12 +9,16 @@ Quy ước chung:
 * Kênh ``H`` mà ``simulate`` trả về có shape ``(U, N, K, M)``: UE, anten gNB,
   tone SRS, lần SRS trong một CPI.
 
-Các lớp đều bất biến (``frozen``) và kiểm tra giá trị khi tạo; sai thì báo ``ValueError``.
+Các lớp đều bất biến (``frozen``) và kiểm tra khi tạo: sai giá trị báo ``ValueError``,
+sai kiểu báo ``TypeError``. Số nguyên, số thực của NumPy được đổi về ``int``, ``float``
+của Python, để ``dataclasses.asdict`` ghi JSON được; ``bool`` không được nhận là số.
 """
 
 from __future__ import annotations
 
 import math
+import numbers
+import operator
 from dataclasses import dataclass
 from typing import Literal, get_args
 
@@ -24,20 +28,41 @@ AlertLevel = Literal["theo_doi", "canh_bao", "khan"]
 ALERT_LEVELS: tuple[str, ...] = get_args(AlertLevel)
 
 
-def _require_non_negative(name: str, value: int | float) -> None:
-    if value < 0:
+def _index(name: str, value: object) -> int:
+    """Số nguyên ≥ 0 dạng ``int`` của Python; nhận cả kiểu số nguyên của NumPy."""
+    if isinstance(value, bool):
+        raise TypeError(f"{name} phải là số nguyên, nhận bool {value!r}")
+    try:
+        index = operator.index(value)
+    except TypeError:
+        raise TypeError(
+            f"{name} phải là số nguyên, nhận {type(value).__name__} {value!r}"
+        ) from None
+    if index < 0:
         raise ValueError(f"{name} phải ≥ 0, nhận {value!r}")
+    return index
 
 
-def _require_finite(**values: float) -> None:
-    for name, value in values.items():
-        if not math.isfinite(value):
-            raise ValueError(f"{name} phải là số hữu hạn, nhận {value!r}")
+def _finite(name: str, value: object) -> float:
+    """Số thực hữu hạn dạng ``float`` của Python; nhận cả kiểu số của NumPy."""
+    if isinstance(value, bool) or not isinstance(value, numbers.Real):
+        raise TypeError(f"{name} phải là số thực, nhận {type(value).__name__} {value!r}")
+    result = float(value)
+    if not math.isfinite(result):
+        raise ValueError(f"{name} phải là số hữu hạn, nhận {value!r}")
+    return result
+
+
+def _set(obj: object, name: str, value: object) -> None:
+    object.__setattr__(obj, name, value)  # dataclass frozen: chỉ gán được trong __post_init__
 
 
 @dataclass(frozen=True, slots=True)
 class Detection:
     """Một đỉnh phát hiện trên bản đồ Range-Doppler của một cặp UE–gNB trong một CPI.
+
+    Giá trị đo trên cả CPI; thời điểm tham chiếu là giữa CPI,
+    ``(cpi + 0.5) * cpi_duration_s(cfg)``.
 
     Attributes:
         cpi: chỉ số CPI, đếm từ 0.
@@ -48,7 +73,9 @@ class Detection:
         theta: góc tới tại gNB (rad), trong [-π/2, π/2]. ``sin(theta)`` là cosin
             của góc giữa hướng gNB → mục tiêu và trục ``channel.antenna_axis``;
             ``theta = 0`` là hướng vuông góc với dãy anten.
-        power_db: công suất đỉnh (dB, tương đối so với công suất nhiễu một mẫu).
+        power_db: công suất đỉnh (dB) so với mức nhiễu nền trung bình của bản đồ
+            Range-Doppler mà phát hiện được lấy ra (sau tích lũy FFT), tức SNR của đỉnh
+            trên bản đồ đó.
     """
 
     cpi: int
@@ -59,12 +86,12 @@ class Detection:
     power_db: float
 
     def __post_init__(self) -> None:
-        _require_non_negative("cpi", self.cpi)
-        _require_non_negative("ue_id", self.ue_id)
-        _require_finite(
-            r_bi=self.r_bi, rdot_bi=self.rdot_bi, theta=self.theta, power_db=self.power_db
-        )
-        _require_non_negative("r_bi", self.r_bi)
+        _set(self, "cpi", _index("cpi", self.cpi))
+        _set(self, "ue_id", _index("ue_id", self.ue_id))
+        for name in ("r_bi", "rdot_bi", "theta", "power_db"):
+            _set(self, name, _finite(name, getattr(self, name)))
+        if self.r_bi < 0:
+            raise ValueError(f"r_bi phải ≥ 0, nhận {self.r_bi!r}")
         if abs(self.theta) > math.pi / 2:
             raise ValueError(f"theta phải trong [-π/2, π/2] rad, nhận {self.theta!r}")
 
@@ -90,9 +117,10 @@ class Track:
     vz: float
 
     def __post_init__(self) -> None:
-        _require_non_negative("track_id", self.track_id)
-        _require_non_negative("cpi", self.cpi)
-        _require_finite(x=self.x, y=self.y, z=self.z, vx=self.vx, vy=self.vy, vz=self.vz)
+        _set(self, "track_id", _index("track_id", self.track_id))
+        _set(self, "cpi", _index("cpi", self.cpi))
+        for name in ("x", "y", "z", "vx", "vy", "vz"):
+            _set(self, name, _finite(name, getattr(self, name)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,8 +138,9 @@ class Alert:
     level: AlertLevel
 
     def __post_init__(self) -> None:
-        _require_finite(t=self.t)
-        _require_non_negative("t", self.t)
-        _require_non_negative("track_id", self.track_id)
+        _set(self, "t", _finite("t", self.t))
+        if self.t < 0:
+            raise ValueError(f"t phải ≥ 0, nhận {self.t!r}")
+        _set(self, "track_id", _index("track_id", self.track_id))
         if self.level not in ALERT_LEVELS:
             raise ValueError(f"level phải thuộc {ALERT_LEVELS}, nhận {self.level!r}")
