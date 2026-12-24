@@ -27,6 +27,7 @@ make app          # mở giao diện Streamlit tại http://localhost:8501
 | `make check` | Trước khi mở PR sửa pipeline hay config: lint, test, chạy S1–S4 | Ba lệnh trên, rồi `uv run python -m airguard --scenario S1 --seed 7` cho từng S1..S4 |
 | `make fmt` | Tự sửa lỗi lint và định dạng code | `uv run ruff check --fix .` rồi `uv run ruff format .` |
 | `make run SCENARIO=S2 SEED=1` | Chạy một kịch bản | `uv run python -m airguard --scenario S2 --seed 1` |
+| `make mock` | Sinh mock run cho giao diện vào `results/mock/` ([docs/data-contract.md](docs/data-contract.md)) | `uv run python -m airguard.io.mock` |
 | `make app` | Chạy Streamlit | `uv run --group app streamlit run app/streamlit_app.py` |
 
 **Windows:** cài `make` bằng `winget install ezwinports.make` (mở lại terminal sau khi cài), hoặc dùng cột lệnh tương đương ở trên. Nên chạy lệnh trong Git Bash.
