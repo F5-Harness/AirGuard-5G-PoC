@@ -15,6 +15,7 @@ Cần biết gì thì mở file nào. Mỗi chủ đề một file nguồn: sử
 | Dữ liệu GeoJSON vùng cấm | [data/geo/README.md](../data/geo/README.md) |
 | Ai phụ trách mô-đun nào | [.github/CODEOWNERS](../.github/CODEOWNERS) |
 | Checklist hồ sơ dự thi, câu hỏi gửi BTC | [ho-so/checklist.md](ho-so/checklist.md) |
+| Dàn ý và phân công viết thuyết minh | [ho-so/thuyet-minh.md](ho-so/thuyet-minh.md) |
 
 Thư mục dùng khi có nội dung:
 
