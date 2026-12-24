@@ -6,7 +6,7 @@ SCENARIOS ?= S1 S2 S3 S4
 IMAGE    ?= airguard-poc
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lock test cov lint fmt check run app docker clean
+.PHONY: help setup lock test cov lint fmt check run mock app docker clean
 
 help:
 	@echo "make setup   - cai Python 3.11, thu vien (uv.lock) va hook pre-commit"
@@ -16,6 +16,7 @@ help:
 	@echo "make fmt     - tu sua loi lint va dinh dang code"
 	@echo "make check   - lint + test + chay S1..S4 (truoc khi mo PR sua pipeline/config)"
 	@echo "make run     - chay pipeline: make run SCENARIO=S1 SEED=7"
+	@echo "make mock    - sinh mock run cho giao dien vao results/mock (docs/data-contract.md)"
 	@echo "make app     - chay Streamlit tai http://localhost:8501"
 	@echo "make lock    - cap nhat uv.lock sau khi sua pyproject.toml"
 	@echo "make docker  - build va chay app trong Docker"
@@ -47,6 +48,9 @@ check: lint test
 
 run:
 	$(UV) run python -m airguard --scenario $(SCENARIO) --seed $(SEED)
+
+mock:
+	$(UV) run python -m airguard.io.mock
 
 app:
 	$(UV) run --group app streamlit run app/streamlit_app.py
