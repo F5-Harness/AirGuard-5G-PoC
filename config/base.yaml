@@ -43,5 +43,5 @@ dsp:               # @PasserineVKK: SVD, Range-Doppler, CFAR
     doppler_fft_size: 128       # slow-time Doppler FFT length (>= srs_per_cpi; bin spacing = 3.125 Hz)
 
 tracker: {}        # @PasserineVKK: Gauss-Newton, EKF, Hungarian
-geofence: {}       # @pd-phuc: GeoJSON files in data/geo/, alert thresholds
+geofence: {}       # @NgoHoangThaiDuong: GeoJSON files in data/geo/, alert thresholds
 eval: {}           # @ThachTheStone: metrics, Monte Carlo runner
