@@ -60,3 +60,5 @@ npm --prefix frontend run test
 npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
+
+Thêm vào địa chỉ: `?fixture=1` hoặc `?fixture=30` (mặc định) để dùng dữ liệu giả; `?run=data/<tên>.json` để đọc file theo schema trong [frontend/src/data/schema.ts](../../frontend/src/data/schema.ts). Bản đồ nền lấy từ [OpenFreeMap](https://openfreemap.org); mất mạng thì app hiện nền trống và báo rõ.

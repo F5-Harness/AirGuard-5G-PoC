@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /* Token giao diện. Ý nghĩa và cách dùng: docs/ux/design-tokens.md */
-@theme {
+@theme static {
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 

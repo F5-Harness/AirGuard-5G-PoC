@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Dữ liệu do scripts/export_ui_data.py sinh ra
+public/data/
