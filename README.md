@@ -27,6 +27,7 @@ make app          # mở giao diện Streamlit tại http://localhost:8501
 | `make check` | Trước khi mở PR sửa pipeline hay config: lint, test, chạy S1–S4 | Ba lệnh trên, rồi `uv run python -m airguard --scenario S1 --seed 7` cho từng S1..S4 |
 | `make fmt` | Tự sửa lỗi lint và định dạng code | `uv run ruff check --fix .` rồi `uv run ruff format .` |
 | `make run SCENARIO=S2 SEED=1` | Chạy một kịch bản | `uv run python -m airguard --scenario S2 --seed 1` |
+| `make mock` | Sinh mock run cho giao diện vào `results/mock/` ([docs/data-contract.md](docs/data-contract.md)) | `uv run python -m airguard.io.mock` |
 | `make app` | Chạy Streamlit | `uv run --group app streamlit run app/streamlit_app.py` |
 
 **Windows:** cài `make` bằng `winget install ezwinports.make` (mở lại terminal sau khi cài), hoặc dùng cột lệnh tương đương ở trên. Nên chạy lệnh trong Git Bash.
@@ -35,15 +36,15 @@ make app          # mở giao diện Streamlit tại http://localhost:8501
 
 ```
 src/airguard/
-├── channel/    bộ sinh kênh H[k, m]             V1 (chưa chốt)
+├── channel/    bộ sinh kênh H[k, m]             @pd-phuc
 ├── dsp/        SVD, Range-Doppler, CFAR         @PasserineVKK
 ├── tracker/    Gauss-Newton, EKF, Hungarian     @PasserineVKK
-├── geofence/   vùng cấm, mức cảnh báo           @pd-phuc
+├── geofence/   vùng cấm, mức cảnh báo           @NgoHoangThaiDuong
 ├── io/         schema, đọc ghi dữ liệu, config  @ThachTheStone
 └── eval/       chỉ số, runner Monte Carlo       @ThachTheStone
-app/            giao diện Streamlit              @pd-phuc
+app/            giao diện Streamlit              @NgoHoangThaiDuong
 config/         base.yaml + scenarios/S1..S4.yaml
-data/geo/       GeoJSON vùng cấm Tân Sơn Nhất    @pd-phuc
+data/geo/       GeoJSON vùng cấm Tân Sơn Nhất    @NgoHoangThaiDuong
 tests/          pytest, đặt tên test_<mô-đun>_<chủ đề>.py
 results/        kết quả chạy, không commit (đã có trong .gitignore)
 ```
@@ -59,6 +60,16 @@ from airguard.io.config import load_scenario
 
 cfg = load_scenario("S1")  # base.yaml đã được gộp với scenarios/S1.yaml
 ```
+
+## Hợp đồng dữ liệu
+
+Kiểu dữ liệu nằm trong [src/airguard/types.py](src/airguard/types.py), nối các bước bằng `airguard.pipeline.run(cfg)`. Đơn vị SI, tọa độ ENU (m) gốc dưới gNB.
+
+- `simulate(cfg, rng, t_start)` → kênh `H` phức, shape `(U, N, K, M)`: UE, anten gNB, tone SRS, lần SRS trong một CPI.
+- `detect(H, cfg, cpi)` → `list[Detection(cpi, ue_id, r_bi, rdot_bi, theta, power_db)]`: `r_bi` = R1 + R2 (m), `rdot_bi` (m/s), `theta` góc tới (rad), `power_db` (dB so với nền nhiễu của bản đồ Range-Doppler); đo trên cả CPI, tham chiếu giữa CPI.
+- `track(detections, cfg)` → `list[Track(track_id, cpi, x, y, z, vx, vy, vz)]`: vị trí (m) và vận tốc (m/s) ENU.
+- `assess(tracks, cfg)` → `list[Alert(t, track_id, level)]`: `t` (s) từ đầu lần chạy, `level` ∈ `theo_doi`, `canh_bao`, `khan`.
+- Bước nào chưa có hàm thật thì lấy hàm giả trong [src/airguard/stubs.py](src/airguard/stubs.py). Có hàm thật cùng chữ ký thì đổi dòng import trong `pipeline.py`.
 
 ## Quy trình làm việc
 

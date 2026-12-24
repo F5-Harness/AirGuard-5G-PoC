@@ -12,12 +12,12 @@ Giới hạn: tối đa 5 trang Word/PDF, đủ 7 mục. Chưa rõ trang bìa c�
 | 2. Vấn đề và người dùng | 0,6 | V3 | | #19 |
 | 3. Khoảng trống hiện tại | 0,5 | V3 | V1 | #35 |
 | 4. Giải pháp và kiến trúc | 1,2 | Tech Lead + Khuyên | | #35 |
-| 5. Vai trò của 5G | 0,7 | V1 | | #31 |
+| 5. Vai trò của 5G | 0,75 | V1 | | #31 |
 | 6. Tác động và tính khả thi | 0,8 | Khuyên + V3 | | #35 |
 | 7. Bước tiếp theo | 0,5 | Tech Lead | | #35 |
-| **Tổng** | **4,8** | | | |
+| **Tổng** | **4,85** | | | |
 
-Còn dư 0,2 trang. Mục nào viết dài hơn thì phải lấy từ mục khác.
+Còn dư 0,15 trang. Mục nào viết dài hơn thì phải lấy từ mục khác.
 
 ## Mốc thời gian
 
@@ -58,8 +58,8 @@ Còn dư 0,2 trang. Mục nào viết dài hơn thì phải lấy từ mục kh�
 
 ### 4. Giải pháp và kiến trúc
 
-- Ý tưởng trong 2–3 câu, kèm hình học hai trạm (UE, UAV, gNB)
-- Sơ đồ chuỗi xử lý: sinh kênh → lọc nền SVD, Range-Doppler, CFAR → định vị và theo dõi → vùng cấm và cảnh báo 3 mức → giao diện
+- Ý tưởng trong 2–3 câu, kèm hình học hai trạm với 2 UE phát cố định và 1 gNB thu mảng anten (cơ chế quan sát độ cao 3D theo Gurung et al. 2026)
+- Sơ đồ chuỗi xử lý: sinh kênh 2 UE → lọc nền SVD, Range-Doppler, CFAR → định vị 3D (Gauss–Newton) và theo dõi (EKF) → 2 lớp cảnh báo (vùng cấm bay + hành lang cất hạ cánh 3D dốc 3 độ) với 3 mức cảnh báo → giao diện
 - Mỗi bước 1–2 câu: đầu vào, đầu ra, vì sao cần
 - Một hình kết quả: Range-Doppler trước và sau SVD, hoặc màn Giám sát
 - Câu bắt buộc về dữ liệu: *dữ liệu tổng hợp do mô phỏng tạo ra; bản đồ từ dữ liệu công khai OpenStreetMap; không dùng dữ liệu người dùng hay dữ liệu vận hành thực tế*
@@ -67,13 +67,14 @@ Còn dư 0,2 trang. Mục nào viết dài hơn thì phải lấy từ mục kh�
 ### 5. Vai trò của 5G
 
 - Bảng so sánh 5G với 4G, Wi-Fi, NB-IoT (nội dung cột theo #31)
-- Vì sao cần khối 100 MHz: độ phân giải quãng đường khoảng 3 m (c/B)
+- Vì sao cần khối 100 MHz: độ phân giải quãng đường hai trạm khoảng 3,1 m theo khẩu độ SRS 97,9 MHz (so với 7,9–8,0 m ở khối 40 MHz, khớp Đề cương mục 7.2 và ADR 0001)
 - Tín hiệu tham chiếu SRS dùng để làm gì trong hệ thống; ghi rõ tham số nào là giả định
 
 ### 6. Tác động và tính khả thi
 
 - Tác động: ai được lợi, lợi gì
-- Kết quả PoC: `[số liệu: Pd, Pfa, RMSE vị trí, thời gian xử lý mỗi CPI]`, kèm kịch bản, seed, số lần chạy
+- Kết quả PoC: `[số liệu: Pd, Pfa, RMSE ngang, RMSE độ cao, NEES, độ chính xác cảnh báo, độ nhạy mức Khẩn, thời gian xử lý mỗi CPI]`, kèm kịch bản, seed, số lần chạy
+- Kết quả 2 thí nghiệm loại trừ (ablation): `[số liệu E2: bật/tắt lọc nền SVD]` và `[số liệu E3: băng thông 40 MHz so với 100 MHz]`
 - Khả thi: phần nào đã chạy được, cần gì để triển khai thật
 - Giới hạn: mới mô phỏng, chưa phân loại UAV với chim, UAV treo tại chỗ có thể bị lọc cùng nền tĩnh (Khuyên xác nhận)
 
@@ -88,7 +89,8 @@ Còn dư 0,2 trang. Mục nào viết dài hơn thì phải lấy từ mục kh�
 | Nguồn | Dùng cho mục | Link |
 |---|---|---|
 | Proposal ý tưởng | 2, 3, 4 | Cần bổ sung |
-| Đề cương nghiên cứu | 4, 5, 6 | Cần bổ sung |
+| Đề cương nghiên cứu | 4, 5, 6 | [Google Docs](https://docs.google.com/document/d/1mhknaqqbnbs61I6hJeyiI4KVPJkS3_SW8c7UlZgkU_Y/edit) |
+| Kế hoạch Agile 21–31/12 | 4, 6, 7 | [Google Docs](https://docs.google.com/document/d/1Lk0WkWQNtKvHHLMCOneVU6h8_Ao7GDGyMwQY3nJhQ3I/edit) |
 | Slide của nhóm | 1, 4, 7 | Cần bổ sung |
 
 ## Cần chốt trong họp tối 24/12
