@@ -10,12 +10,19 @@ import { trackStates, type TrackState } from '../data/select'
 import { useRunStore } from '../data/store'
 import { tokenHex } from './colors'
 import { buildLayers } from './layers'
+import { lonLatBounds } from './view'
 
 // OpenFreeMap: không cần key; ghi nguồn do MapLibre tự hiện từ style
 const BASEMAP_URL = 'https://tiles.openfreemap.org/styles/dark'
 
 // MapLibre 6 không tự tìm được worker khi đóng gói bằng Vite
 setWorkerUrl(workerUrl)
+
+// Chừa chỗ cho các bảng nổi; co theo cửa sổ để khung nhỏ không bị âm
+function panelPadding() {
+  const k = Math.min(1, window.innerWidth / 1440, window.innerHeight / 900)
+  return { top: 240 * k, bottom: 200 * k, left: 440 * k, right: 380 * k }
+}
 
 function DeckOverlay(props: MapboxOverlayProps) {
   const overlay = useControl(() => new MapboxOverlay(props))
@@ -49,9 +56,8 @@ export function MapView({ run }: { run: Run }) {
     <>
       <MapGL
         initialViewState={{
-          longitude: run.origin.lon_deg,
-          latitude: run.origin.lat_deg,
-          zoom: 12.4,
+          bounds: lonLatBounds(run),
+          fitBoundsOptions: { padding: panelPadding(), maxZoom: 17 },
         }}
         mapStyle={offline ? offlineStyle : BASEMAP_URL}
         attributionControl={{ compact: false }}

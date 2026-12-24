@@ -1,17 +1,11 @@
-import type { Level, Run, Sample } from './schema'
+import { parseRun, SCHEMA_VERSION, type Run } from './schema'
 
-// Dữ liệu giả để dựng giao diện, KHÔNG phải kết quả mô phỏng kênh.
-// Toạ độ gốc và vùng cấm là TẠM, chờ #11 và #28.
-const ORIGIN = { lat_deg: 10.8188, lon_deg: 106.6519 }
+// Dữ liệu giả để dựng giao diện khi cần nhiều mục tiêu, KHÔNG phải kết quả mô phỏng kênh.
+// Đúng định dạng tệp của hợp đồng nên đi qua cùng parser với dữ liệu thật.
 const HALF_X_M = 1500
 const HALF_Y_M = 900
+const WARN_DISTANCE_M = 600
 const DURATION_S = 60
-
-function toLonLat(x_m: number, y_m: number): [number, number] {
-  const perDegLat = 111_320
-  const perDegLon = perDegLat * Math.cos((ORIGIN.lat_deg * Math.PI) / 180)
-  return [ORIGIN.lon_deg + x_m / perDegLon, ORIGIN.lat_deg + y_m / perDegLat]
-}
 
 const distanceToZone = (x_m: number, y_m: number) =>
   Math.hypot(Math.max(Math.abs(x_m) - HALF_X_M, 0), Math.max(Math.abs(y_m) - HALF_Y_M, 0))
@@ -19,34 +13,15 @@ const distanceToZone = (x_m: number, y_m: number) =>
 interface Flight {
   end: [number, number]
   velocity: [number, number]
-  level: (t_s: number) => Level
+  level: (t_s: number) => 'theo_doi' | 'canh_bao' | 'khan'
   lostFrom_s?: number
-}
-
-function samples({ end, velocity, level, lostFrom_s = Infinity }: Flight): Sample[] {
-  return Array.from({ length: DURATION_S + 1 }, (_, t_s) => {
-    const x_m = end[0] - velocity[0] * (DURATION_S - t_s)
-    const y_m = end[1] - velocity[1] * (DURATION_S - t_s)
-    return {
-      t_s,
-      x_m,
-      y_m,
-      z_m: 80,
-      vx_mps: velocity[0],
-      vy_mps: velocity[1],
-      vz_mps: 0,
-      level: level(t_s),
-      distance_to_zone_m: distanceToZone(x_m, y_m),
-      lost: t_s >= lostFrom_s,
-    }
-  })
 }
 
 // UAV-01 bay vào vùng cấm từ phía tây: cảnh báo ở 24 s, vào vùng ở 42 s
 const INTRUDER: Flight = {
   end: [-1230, -300],
   velocity: [15, 3],
-  level: (t) => (t < 24 ? 'watch' : t < 42 ? 'warning' : 'danger'),
+  level: (t) => (t < 24 ? 'theo_doi' : t < 42 ? 'canh_bao' : 'khan'),
 }
 
 const INSIDE: [number, number][] = [
@@ -62,54 +37,76 @@ const NEARBY: [number, number][] = [
 ]
 
 function others(): Flight[] {
-  const inside = INSIDE.map((end): Flight => ({ end, velocity: [-8, 4], level: () => 'danger' }))
-  const nearby = NEARBY.map((end): Flight => ({ end, velocity: [5, -6], level: () => 'warning' }))
+  const inside = INSIDE.map((end): Flight => ({ end, velocity: [-8, 4], level: () => 'khan' }))
+  const nearby = NEARBY.map((end): Flight => ({ end, velocity: [5, -6], level: () => 'canh_bao' }))
   const far = Array.from({ length: 22 }, (_, i): Flight => {
     const angle = (i / 22) * 2 * Math.PI
     const radius_m = 3000 + (i % 4) * 500
     return {
       end: [radius_m * Math.cos(angle), radius_m * Math.sin(angle)],
       velocity: [-9 * Math.sin(angle), 9 * Math.cos(angle)],
-      level: () => 'watch',
+      level: () => 'theo_doi',
       lostFrom_s: i === 21 ? 50 : undefined,
     }
   })
   return [...inside, ...nearby, ...far]
 }
 
-function zone(): NonNullable<Run['zone']> {
+export function fixtureFiles(count: 1 | 30) {
+  const flights = count === 1 ? [INTRUDER] : [INTRUDER, ...others()]
+  const rows = flights.flatMap(({ end, velocity, level, lostFrom_s = Infinity }, track_id) =>
+    Array.from({ length: DURATION_S }, (_, cpi) => {
+      const t = cpi + 1 // cpi_s = 1 s, thời điểm ở cuối CPI
+      const x = end[0] - velocity[0] * (DURATION_S - t)
+      const y = end[1] - velocity[1] * (DURATION_S - t)
+      const distance_m = distanceToZone(x, y)
+      return {
+        track: { track_id, cpi, x, y, z: 80, vx: velocity[0], vy: velocity[1], vz: 0 },
+        alert: {
+          cpi,
+          t,
+          track_id,
+          level: distance_m === 0 ? 'khan' : level(t), // hợp đồng: trong vùng là khan
+          zone_id: 'Z-FIXTURE',
+          distance_m,
+        },
+      }
+    }).filter((row) => row.alert.t < lostFrom_s),
+  )
   const [x, y] = [HALF_X_M, HALF_Y_M]
-  const ring = [
-    [-x, -y],
-    [x, -y],
-    [x, y],
-    [-x, y],
-    [-x, -y],
-  ].map(([px, py]) => toLonLat(px, py))
   return {
-    type: 'FeatureCollection',
-    features: [
-      {
-        type: 'Feature',
-        properties: { kind: 'zone' },
-        geometry: { type: 'Polygon', coordinates: [ring] },
-      },
-    ],
+    meta: {
+      schema_version: SCHEMA_VERSION,
+      mock: true,
+      run_id: `fixture-${count}`,
+      scenario_name: `${count} UAV giả`,
+      duration_s: DURATION_S,
+      cpi_s: 1,
+      n_cpi: DURATION_S,
+      origin: { lat_deg: 10.8188, lon_deg: 106.652 }, // gốc TẠM, giống mock
+      gnb_m: [0, 0, 25],
+      zones: [
+        {
+          id: 'Z-FIXTURE',
+          name: 'Vùng cấm giả lập',
+          polygon_m: [
+            [-x, -y],
+            [x, -y],
+            [x, y],
+            [-x, y],
+            [-x, -y],
+          ],
+        },
+      ],
+      warn_distance_m: WARN_DISTANCE_M,
+      files: { tracks: 'tracks.json', alerts: 'alerts.json' },
+    },
+    tracks: rows.map((r) => r.track),
+    alerts: rows.map((r) => r.alert),
   }
 }
 
 export function makeFixture(count: 1 | 30): Run {
-  const flights = count === 1 ? [INTRUDER] : [INTRUDER, ...others()]
-  return {
-    schema_version: 1,
-    simulated: true,
-    scenario: { id: 'fixture', description: `${count} UAV giả`, duration_s: DURATION_S },
-    origin: ORIGIN,
-    zone: zone(),
-    zone_provisional: true,
-    tracks: flights.map((flight, i) => ({
-      id: `UAV-${String(i + 1).padStart(2, '0')}`,
-      samples: samples(flight),
-    })),
-  }
+  const { meta, tracks, alerts } = fixtureFiles(count)
+  return parseRun(meta, tracks, alerts)
 }

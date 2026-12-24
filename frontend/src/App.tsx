@@ -27,11 +27,12 @@ export default function App() {
       <header className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-4 p-8">
         <h1 className="text-2xl font-extrabold">AirGuard 5G</h1>
         <div className="flex flex-wrap gap-2">
-          {isFixture && run && <p className={CHIP}>Dữ liệu mẫu (fixture)</p>}
-          {run?.zone && run.zone_provisional && (
-            <p className={CHIP}>Vùng cấm tạm, chưa phải ranh thật</p>
+          {run?.meta.mock && (
+            <>
+              <p className={CHIP}>Dữ liệu mẫu ({isFixture ? 'fixture' : 'mock'})</p>
+              <p className={CHIP}>Vùng cấm tạm, chưa phải ranh thật</p>
+            </>
           )}
-          {run && !run.zone && <p className={CHIP}>Chưa có dữ liệu vùng cấm</p>}
           <p className={CHIP}>Dữ liệu mô phỏng</p>
         </div>
       </header>

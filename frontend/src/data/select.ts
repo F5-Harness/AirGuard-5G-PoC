@@ -1,25 +1,39 @@
-import type { Run, Sample } from './schema'
+import type { Meta, Run, Sample } from './schema'
 
 export type Point = [x_m: number, y_m: number, z_m: number]
 
 export interface TrackState {
   id: string
-  current: Sample
-  position: Point // vị trí cuối còn thấy
+  current: Sample // dòng mới nhất tính tới thời điểm xem
+  lost: boolean // không có dòng ở CPI đang xem
+  position: Point // vị trí của dòng đó
   trail: Point[]
-  seen_s: number // thời điểm của vị trí đó
+  seen_s: number
+}
+
+// CPI cuối cùng đã kết thúc tại t_s; -1 khi CPI đầu chưa xong
+export function cpiAt({ cpi_s, n_cpi }: Meta, t_s: number): number {
+  return Math.min(Math.floor(t_s / cpi_s + 1e-9), n_cpi) - 1
 }
 
 const point = (s: Sample): Point => [s.x_m, s.y_m, s.z_m]
 
 export function trackStates(run: Run, t_s: number): TrackState[] {
+  const cpi = cpiAt(run.meta, t_s)
   return run.tracks.flatMap(({ id, samples }) => {
-    const past = samples.filter((s) => s.t_s <= t_s)
+    const past = samples.filter((s) => s.cpi <= cpi)
     const current = past.at(-1)
     if (!current) return []
-    const seen = past.filter((s) => !s.lost)
-    const last = seen.at(-1) ?? current
-    return [{ id, current, position: point(last), trail: seen.map(point), seen_s: last.t_s }]
+    return [
+      {
+        id,
+        current,
+        lost: current.cpi < cpi,
+        position: point(current),
+        trail: past.map(point),
+        seen_s: current.t_s,
+      },
+    ]
   })
 }
 
