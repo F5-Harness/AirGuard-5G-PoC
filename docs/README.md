@@ -11,6 +11,7 @@ Cần biết gì thì mở file nào. Mỗi chủ đề một file nguồn: sử
 | Viết test, mức rủi ro PR, baseline hồi quy, CI | [TESTING.md](TESTING.md) |
 | Bộ skill, agent và cấu hình Claude Code của nhóm | [.claude/README.md](../.claude/README.md) |
 | Dữ liệu GeoJSON vùng cấm | [data/geo/README.md](../data/geo/README.md) |
+| Vì sao giao diện dùng React thay vì Streamlit | [adr/0002-ui-stack.md](adr/0002-ui-stack.md) |
 | Ai phụ trách mô-đun nào | [.github/CODEOWNERS](../.github/CODEOWNERS) |
 
 Thư mục dùng khi có nội dung:
