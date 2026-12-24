@@ -10,6 +10,8 @@ Mô hình giả lập:
 
 * Mỗi mục tiêu bay thẳng đều. Truth, track, alert lấy tại cuối CPI, ``(cpi + 1) * cpi_s``;
   detection và bản đồ RD đo trên cả CPI nên lấy tại giữa CPI, ``(cpi + 0.5) * cpi_s``.
+* Truth có ở mọi CPI. Detection, track, alert và đỉnh trên bản đồ RD chỉ có ở các CPI mà
+  mục tiêu nằm trong ``visible_s``; mỗi khoảng của ``visible_s`` là một ``track_id`` mới.
 * Đo giả = giá trị hình học đúng + nhiễu Gauss (độ lệch chuẩn trong ``mock.noise``).
 * Mức cảnh báo theo khoảng cách từ vị trí track (đúng các dòng của ``tracks``, đã làm
   tròn) tới vùng cấm hình chữ nhật, nên ``alerts`` luôn khớp ``tracks``.
@@ -41,7 +43,7 @@ from airguard.io.config import (
 )
 from airguard.types import ALERT_LEVELS, Alert, Detection, Track
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MOCK_CONFIG_NAME = "mock.yaml"
 TABLES = ("truth", "detections", "tracks", "alerts", "rd_raw", "rd_svd")
 FLOAT_DIGITS = 4  # 0,1 mm, 0,1 mm/s, 0,1 mrad: thừa so với sai số đo giả
@@ -173,6 +175,44 @@ def _peaks(
 STATE_KEYS = ("x", "y", "z", "vx", "vy", "vz")
 
 
+def track_segments(
+    cfg: dict[str, Any], t_mid: NDArray[np.float64]
+) -> list[tuple[int, NDArray[np.intp]]]:
+    """Các đoạn có track, xếp theo ``track_id``: list ``(mục tiêu, chỉ số các CPI)``.
+
+    Mỗi khoảng ``[đầu, cuối)`` (s) trong ``scenario.targets[p].visible_s`` là một track;
+    CPI ``k`` thuộc khoảng khi giữa CPI ``t_mid[k]`` nằm trong đó. ``track_id`` đánh số theo
+    CPI đầu của đoạn, rồi theo mục tiêu; mất dấu rồi bắt lại thì có ``track_id`` mới.
+
+    Args:
+        cfg: cấu hình từ ``load_mock_config``.
+        t_mid: giữa mỗi CPI (s), shape ``(T,)``.
+    """
+    duration_s = cfg["scenario"]["duration_s"]
+    found = []
+    for p, tg in enumerate(cfg["scenario"]["targets"]):
+        key = f"scenario.targets[{p}].visible_s"
+        prev_last_cpi = None
+        for start_s, end_s in tg["visible_s"]:
+            if not 0.0 <= start_s < end_s <= duration_s:
+                raise ValueError(
+                    f"{key} cần 0 ≤ đầu < cuối ≤ duration_s = {duration_s} s, "
+                    f"nhận [{start_s}, {end_s}]"
+                )
+            cpis = np.flatnonzero((start_s <= t_mid) & (t_mid < end_s))
+            if cpis.size == 0:
+                raise ValueError(f"{key}: khoảng [{start_s}, {end_s}] không chứa giữa CPI nào")
+            if prev_last_cpi is not None and cpis[0] <= prev_last_cpi + 1:
+                raise ValueError(
+                    f"{key} phải tăng dần, không chồng nhau, và giữa hai khoảng phải có ít nhất "
+                    f"một CPI mất dấu; nhận {tg['visible_s']}"
+                )
+            found.append((int(cpis[0]), p, cpis))
+            prev_last_cpi = int(cpis[-1])
+    found.sort(key=lambda seg: (seg[0], seg[1]))
+    return [(p, cpis) for _, p, cpis in found]
+
+
 def _state(pos: NDArray[np.float64], vel: NDArray[np.float64]) -> dict[str, float]:
     """Vị trí shape ``(3,)`` và vận tốc shape ``(3,)`` thành ``{"x": ..., "vz": ...}``."""
     return dict(zip(STATE_KEYS, (float(v) for v in (*pos, *vel)), strict=True))
@@ -203,6 +243,10 @@ def build_mock_run(cfg: dict[str, Any], seed: int) -> dict[str, Any]:
     pos, vel = target_states(cfg, t)
     r_bi, rdot_bi, theta = bistatic_measurements(*target_states(cfg, t_mid), ues, gnb, axis)
     n_t, n_p, n_u = r_bi.shape
+    segments = track_segments(cfg, t_mid)
+    visible = np.zeros((n_t, n_p), dtype=bool)  # mục tiêu p được phát hiện ở CPI i
+    for p, cpis in segments:
+        visible[cpis, p] = True
 
     truth = [
         _round_row({"cpi": i, "t": float(t[i]), "target_id": p, **_state(pos[i, p], vel[i, p])})
@@ -227,27 +271,39 @@ def build_mock_run(cfg: dict[str, Any], seed: int) -> dict[str, Any]:
         for i in range(n_t)
         for u in range(n_u)
         for p in range(n_p)
+        if visible[i, p]
     ]
 
     est_pos = pos + noise["position_m"] * rng.standard_normal(pos.shape)
     est_vel = vel + noise["velocity_mps"] * rng.standard_normal(vel.shape)
+    # (cpi, track_id, mục tiêu) của từng dòng track, xếp theo cpi rồi track_id.
+    track_keys = sorted(
+        (int(i), track_id, p) for track_id, (p, cpis) in enumerate(segments) for i in cpis
+    )
     tracks = [
-        Track(track_id=p, cpi=i, **_state(est_pos[i, p], est_vel[i, p]))
-        for i in range(n_t)
-        for p in range(n_p)
+        Track(track_id=track_id, cpi=i, **_state(est_pos[i, p], est_vel[i, p]))
+        for i, track_id, p in track_keys
     ]
     track_rows = [_round_row(asdict(tr)) for tr in tracks]
 
-    # Tính mức từ đúng các dòng sẽ ghi vào tracks.json để hai tệp không thể lệch nhau.
-    track_xy = np.array([[r["x"], r["y"]] for r in track_rows]).reshape(n_t, n_p, 2)
-    levels = alert_levels(zone_distance_m(track_xy, mk["zone"]), mk["warn_distance_m"])
+    # Khoảng cách tính từ đúng các dòng sẽ ghi vào tracks.json, rồi làm tròn; mức tính từ
+    # khoảng cách đã làm tròn. Nhờ vậy alerts.json khớp tracks.json và khớp chính nó.
+    track_xy = np.array([[r["x"], r["y"]] for r in track_rows])
+    distance = np.round(zone_distance_m(track_xy, mk["zone"]), FLOAT_DIGITS)
+    levels = alert_levels(distance, mk["warn_distance_m"])
     alerts = [
-        Alert(t=float(t[i]), track_id=p, level=str(levels[i, p]))
-        for i in range(n_t)
-        for p in range(n_p)
+        Alert(
+            cpi=row["cpi"],
+            t=float(t[row["cpi"]]),
+            track_id=row["track_id"],
+            level=str(level),
+            zone_id=mk["zone"]["id"],
+            distance_m=float(d),
+        )
+        for row, d, level in zip(track_rows, distance, levels, strict=True)
     ]
 
-    rd_raw, rd_svd = _rd_maps(cfg, rng, r_bi, rdot_bi, ues, gnb, n_cpi, t_mid)
+    rd_raw, rd_svd = _rd_maps(cfg, rng, r_bi, rdot_bi, visible, ues, gnb, n_cpi, t_mid)
 
     return {
         "meta": _meta(cfg, seed, cpi_s, n_cpi),
@@ -265,6 +321,7 @@ def _rd_maps(
     rng: np.random.Generator,
     r_bi: NDArray[np.float64],
     rdot_bi: NDArray[np.float64],
+    visible: NDArray[np.bool_],
     ues: NDArray[np.float64],
     gnb: NDArray[np.float64],
     n_cpi: int,
@@ -273,6 +330,7 @@ def _rd_maps(
     """Bản đồ Range-Doppler mẫu cho từng CPI trong ``mock.rd.cpis`` và từng UE.
 
     ``r_bi``, ``rdot_bi`` shape ``(T, P, U)`` lấy tại giữa CPI ``t_mid`` (s), shape ``(T,)``.
+    Chỉ mục tiêu có ``visible[k, p]`` (shape ``(T, P)``) mới có đỉnh trên bản đồ CPI ``k``.
     """
     rd = cfg["mock"]["rd"]
     width = rd["peak_width_bins"]
@@ -300,7 +358,10 @@ def _rd_maps(
         f_d = wrap_doppler_hz(-rdot_bi[k] / wavelength_m, prf_hz)  # (P, U)
         for u in range(len(ues)):
             noise = rng.exponential(1.0, (len(doppler_hz), len(range_m)))
-            targets = _peaks(range_m, doppler_hz, r_bi[k, :, u], f_d[:, u], target_db, width)
+            vis = visible[k]
+            targets = _peaks(
+                range_m, doppler_hz, r_bi[k, vis, u], f_d[vis, u], target_db[vis], width
+            )
             direct = _peaks(
                 range_m, doppler_hz, baseline_m[u : u + 1], zero, np.array([rd["direct_db"]]), width
             )

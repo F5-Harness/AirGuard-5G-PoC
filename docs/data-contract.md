@@ -27,21 +27,23 @@ Mỗi lần chạy là một thư mục chứa các tệp JSON (UTF-8, không c�
 
 | Khóa | Kiểu | Ý nghĩa |
 |---|---|---|
-| `schema_version` | int | Phiên bản hợp đồng, hiện là `1` |
+| `schema_version` | int | Phiên bản hợp đồng, hiện là `2` (xem [Lịch sử phiên bản](#lịch-sử-phiên-bản)) |
 | `mock` | bool | `true`: dữ liệu giả lập để dựng giao diện, không phải kết quả thuật toán |
 | `run_id`, `scenario_id`, `scenario_name` | str | Mã lần chạy, mã và tên kịch bản |
 | `seed` | int | Seed đã dùng |
 | `duration_s`, `cpi_s` | float | Thời lượng kịch bản, độ dài một CPI (s) |
-| `n_cpi`, `n_targets` | int | Số CPI, số mục tiêu |
+| `n_cpi`, `n_targets` | int | Số CPI, số mục tiêu trong `truth.json` |
 | `carrier_hz`, `srs_period_s` | float | Tần số sóng mang (Hz), chu kỳ SRS (s) |
 | `origin` | `{lat_deg, lon_deg}` | Lat/lon WGS84 của gốc ENU |
 | `gnb_m`, `ues_m`, `antenna_axis` | `[x, y, z]`, list `[x, y, z]`, `[x, y, z]` | Vị trí gNB, các UE (m), trục dãy anten |
-| `zones` | list `{id, name, polygon_m}` | Vùng cấm; `polygon_m` là đa giác khép kín `[[x, y], ...]` (m, ENU) |
+| `zones` | list `{id, name, polygon_m}` | Vùng cấm, ít nhất một vùng; `polygon_m` là đa giác khép kín `[[x, y], ...]` (m, ENU) |
 | `alert_levels` | list str | Các mức cảnh báo theo thứ tự tăng dần |
 | `warn_distance_m` | float | Ngoài vùng và cách vùng ≤ mức này thì `canh_bao` |
 | `files` | `{tên: tệp}` | Các tệp bảng của lần chạy |
 
 ### `truth.json`
+
+Có dòng cho mọi mục tiêu ở mọi CPI, kể cả lúc mục tiêu chưa được phát hiện hoặc đang mất dấu. Không có cột nối mục tiêu với track: ghép track với truth là việc của `eval`.
 
 | Cột | Kiểu | Ý nghĩa |
 |---|---|---|
@@ -52,6 +54,8 @@ Mỗi lần chạy là một thư mục chứa các tệp JSON (UTF-8, không c�
 | `vx`, `vy`, `vz` | float | Vận tốc ENU (m/s) |
 
 ### `detections.json` (`Detection`)
+
+Chỉ có dòng khi mục tiêu được phát hiện. Một CPI có thể không có phát hiện nào.
 
 | Cột | Kiểu | Ý nghĩa |
 |---|---|---|
@@ -64,24 +68,34 @@ Mỗi lần chạy là một thư mục chứa các tệp JSON (UTF-8, không c�
 
 ### `tracks.json` (`Track`)
 
-Track tồn tại ở CPI `k` khi và chỉ khi có dòng `(cpi = k, track_id)`; không có dòng là track chưa khởi tạo hoặc đã mất. Mock hiện có đủ dòng ở mọi CPI cho mọi track. Track xuất hiện muộn, mất giữa chừng và việc không dùng lại `track_id` đang chờ chốt ở #60.
+Vòng đời track (#60):
+
+- Track tồn tại ở CPI `k` khi và chỉ khi có dòng `(cpi = k, track_id)`. Không có dòng nghĩa là track chưa khởi tạo hoặc đã mất.
+- Các CPI của một `track_id` liền nhau. Track đã mất thì không quay lại: bắt lại cùng mục tiêu thì có `track_id` mới.
+- `track_id` không dùng lại trong một lần chạy.
+- Giao diện chỉ vẽ vị trí hiện tại của track có dòng ở CPI đang xem. Không tự nối hai track thành một quỹ đạo.
 
 | Cột | Kiểu | Ý nghĩa |
 |---|---|---|
-| `track_id` | int | Mã track, giữ nguyên qua các CPI |
+| `track_id` | int | Mã track, đếm từ 0, giữ nguyên suốt đời track, không dùng lại |
 | `cpi` | int | Chỉ số CPI |
 | `x`, `y`, `z` | float | Vị trí ước lượng ENU (m) |
 | `vx`, `vy`, `vz` | float | Vận tốc ước lượng ENU (m/s) |
 
 ### `alerts.json` (`Alert`)
 
-Mỗi track có một dòng ở mỗi CPI: đây là chuỗi trạng thái, không phải danh sách sự kiện. Bảng sự kiện "vào mức mới" thì lấy các dòng có `level` khác dòng trước của cùng `track_id`. Gần biên vùng, mức có thể nhảy qua lại vài CPI do sai số vị trí; giao diện cần chịu được điều này.
+Mỗi dòng của `tracks.json` có đúng một dòng ở đây, cùng `(cpi, track_id)`, và không có dòng nào khác: đây là chuỗi trạng thái, không phải danh sách sự kiện. Bảng sự kiện "vào mức mới" thì lấy các dòng có `level` khác dòng trước của cùng `track_id`; dòng đầu của một track mới cũng là một sự kiện. Gần biên vùng, mức có thể nhảy qua lại vài CPI do sai số vị trí; giao diện cần chịu được điều này.
+
+Khi có nhiều vùng cấm, mỗi dòng ứng với vùng gần track nhất; bằng nhau thì lấy vùng đứng trước trong `meta.zones`. `distance_m = 0` (trong vùng) thì `level` luôn là `khan`. Ngược lại, `khan` có thể đi kèm `distance_m > 0`, vì geofence được giữ mức `khan` một lúc sau khi track ra khỏi vùng để mức không nhảy ở biên. Giao diện hiển thị `level` và `distance_m` như Python ghi, không tự tính lại.
 
 | Cột | Kiểu | Ý nghĩa |
 |---|---|---|
-| `t` | float | Thời điểm (s), cuối CPI |
+| `cpi` | int | Chỉ số CPI, cùng dòng track được đánh giá |
+| `t` | float | Thời điểm (s), cuối CPI: `(cpi + 1) * meta.cpi_s` |
 | `track_id` | int | Track được cảnh báo |
 | `level` | str | `theo_doi`, `canh_bao` hoặc `khan` (trong vùng cấm) |
+| `zone_id` | str | `id` của vùng trong `meta.zones` gần track nhất |
+| `distance_m` | float | Khoảng cách ngang (m) từ track tới vùng `zone_id`, ≥ 0; bằng 0 khi ở trong vùng |
 
 ### `rd_raw.json`, `rd_svd.json`
 
@@ -103,8 +117,24 @@ uv run python -m airguard.io.mock                               # ghi vào resul
 uv run python -m airguard.io.mock --out frontend/public/data/mock
 ```
 
-Tham số nằm trong [config/mock.yaml](../config/mock.yaml): 60 s, CPI 0,32 s (187 CPI), 2 UE, 2 mục tiêu. Mục tiêu 0 bay vào vùng cấm giả lập ở t ≈ 42,9 s và đi qua đủ ba mức cảnh báo; mục tiêu 1 luôn ở ngoài vùng. Bản đồ Range-Doppler có ở CPI 0, 93, 186. Tổng dung lượng khoảng 2 MB, trong đó `rd_raw.json` và `rd_svd.json` mỗi tệp khoảng 0,9 MB.
+Tham số nằm trong [config/mock.yaml](../config/mock.yaml): 60 s, CPI 0,32 s (187 CPI), 2 UE, 3 mục tiêu, 4 track:
 
-Mock dựng phát hiện từ hình học đúng tại giữa CPI cộng nhiễu Gauss (độ lệch chuẩn trong `mock.noise`); track là truth cuối CPI cộng nhiễu; mức cảnh báo tính từ chính các dòng `tracks.json` đã làm tròn, nên hai tệp không lệch nhau. Đỉnh mục tiêu trên bản đồ là đỉnh Gauss có độ lệch chuẩn `mock.rd.peak_width_bins` ô theo cả hai chiều.
+| Track | Mục tiêu | Có track | Cảnh báo |
+|---|---|---|---|
+| 0 | 0 | cả lần chạy | bay vào vùng ở t ≈ 42,9 s, có đủ ba mức |
+| 1 | 1 | cả lần chạy | luôn `theo_doi` |
+| 2 | 2 | 10–30 s (CPI 31–93): xuất hiện muộn | `theo_doi` |
+| 3 | 2 | 33–60 s (CPI 103–186): bắt lại sau 3 s mất dấu, `track_id` mới | `canh_bao` từ t ≈ 35,7 s |
+
+Mục tiêu thấy được lúc nào thì ghi ở `scenario.targets[].visible_s`. Ngoài lúc đó, mục tiêu không có detection, track, alert hay đỉnh trên bản đồ RD, nhưng vẫn có truth. Bản đồ Range-Doppler có ở CPI 0, 93, 186; ở CPI 0 chưa có đỉnh của mục tiêu 2. Tổng dung lượng khoảng 2,1 MB, trong đó `rd_raw.json` và `rd_svd.json` mỗi tệp khoảng 0,9 MB.
+
+Mock dựng phát hiện từ hình học đúng tại giữa CPI cộng nhiễu Gauss (độ lệch chuẩn trong `mock.noise`); track là truth cuối CPI cộng nhiễu; `distance_m` tính từ chính các dòng `tracks.json` đã làm tròn rồi làm tròn tiếp, và `level` tính từ `distance_m` đó, nên `alerts.json` khớp `tracks.json` và khớp chính nó. Mock không có trễ chuyển mức: `khan` khi và chỉ khi `distance_m = 0`. Đỉnh mục tiêu trên bản đồ là đỉnh Gauss có độ lệch chuẩn `mock.rd.peak_width_bins` ô theo cả hai chiều.
 
 Vùng cấm và gốc lat/lon trong mock là **tạm**, chờ #11 và #28. Không dùng mock để báo số liệu. Không commit thư mục kết quả (`results/` và `frontend/public/data/` đã nằm trong `.gitignore`). Lệnh ghi đè các tệp trong danh sách bảng nhưng không xóa tệp khác có sẵn trong thư mục: đổi tên bảng thì xóa thư mục cũ trước khi chạy.
+
+## Lịch sử phiên bản
+
+| `schema_version` | Thay đổi |
+|---|---|
+| 1 | Bản đầu (#17) |
+| 2 | #60: `Alert` thêm `cpi`, `zone_id`, `distance_m`; quy ước vòng đời track; detection, track, alert chỉ có khi mục tiêu được phát hiện. Đọc v1 thì ghép alert với track bằng `t`; v2 ghép bằng `(cpi, track_id)` |

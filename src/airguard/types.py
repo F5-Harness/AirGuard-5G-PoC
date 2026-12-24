@@ -125,22 +125,48 @@ class Track:
 
 @dataclass(frozen=True, slots=True)
 class Alert:
-    """Mức cảnh báo của một track tại một thời điểm.
+    """Mức cảnh báo của một track tại cuối một CPI, so với vùng cấm gần nhất.
 
     Attributes:
-        t: thời điểm (s) tính từ đầu lần chạy.
+        cpi: chỉ số CPI, cùng ``cpi`` với dòng ``Track`` được đánh giá.
+        t: thời điểm (s) tính từ đầu lần chạy, cuối CPI: ``(cpi + 1) * cpi_duration_s(cfg)``.
         track_id: track được cảnh báo.
         level: một trong ``ALERT_LEVELS``.
+        zone_id: mã vùng cấm gần track nhất (khi bằng nhau thì lấy vùng đứng trước).
+        distance_m: khoảng cách ngang (m) từ track tới vùng ``zone_id``; 0 khi ở trong vùng.
+
+    ``distance_m == 0`` thì ``level`` phải là ``"khan"``. Chiều ngược lại không bắt buộc:
+    geofence được giữ ``"khan"`` một lúc sau khi track ra khỏi vùng để mức không nhảy ở biên.
     """
 
+    cpi: int
     t: float
     track_id: int
     level: AlertLevel
+    zone_id: str
+    distance_m: float
 
     def __post_init__(self) -> None:
+        _set(self, "cpi", _index("cpi", self.cpi))
         _set(self, "t", _finite("t", self.t))
         if self.t < 0:
             raise ValueError(f"t phải ≥ 0, nhận {self.t!r}")
         _set(self, "track_id", _index("track_id", self.track_id))
         if self.level not in ALERT_LEVELS:
             raise ValueError(f"level phải thuộc {ALERT_LEVELS}, nhận {self.level!r}")
+        _set(self, "level", str(self.level))
+        if not isinstance(self.zone_id, str):
+            raise TypeError(
+                f"zone_id phải là chuỗi, nhận {type(self.zone_id).__name__} {self.zone_id!r}"
+            )
+        if not self.zone_id.strip():
+            raise ValueError(f"zone_id không được rỗng, nhận {self.zone_id!r}")
+        _set(self, "zone_id", str(self.zone_id))
+        _set(self, "distance_m", _finite("distance_m", self.distance_m))
+        if self.distance_m < 0:
+            raise ValueError(f"distance_m phải ≥ 0, nhận {self.distance_m!r}")
+        if self.distance_m == 0 and self.level != "khan":
+            raise ValueError(
+                f"distance_m = 0 (trong vùng {self.zone_id!r}) thì level phải là 'khan', "
+                f"nhận {self.level!r}"
+            )

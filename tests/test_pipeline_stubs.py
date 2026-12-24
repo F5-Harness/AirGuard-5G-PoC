@@ -57,6 +57,20 @@ def test_run_returns_contract_types_for_every_step(small_cfg):
     assert all(isinstance(a, Alert) for a in result.alerts)
 
 
+def test_run_alerts_are_one_per_existing_track_at_end_of_its_cpi(small_cfg):
+    result = run(small_cfg)
+
+    assert result.alerts
+    # Mỗi track tồn tại ở một CPI có đúng một Alert; không có Alert cho track không tồn tại.
+    assert sorted((a.cpi, a.track_id) for a in result.alerts) == sorted(
+        (tr.cpi, tr.track_id) for tr in result.tracks
+    )
+    # Alert.t là cuối CPI của chính nó: (cpi + 1) × 0,32 s; chỉ có sai số làm tròn.
+    np.testing.assert_allclose(
+        [a.t for a in result.alerts], [(a.cpi + 1) * 0.32 for a in result.alerts], atol=1e-12
+    )
+
+
 @pytest.mark.usefixtures("stub_steps")
 def test_run_produces_one_detection_per_ue_per_cpi(small_cfg):
     result = run(small_cfg)

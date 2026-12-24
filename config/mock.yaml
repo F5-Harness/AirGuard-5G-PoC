@@ -9,11 +9,23 @@ run:
 scenario:
   id: MOCK
   name: "Mock run cho giao diện"
-  description: "UAV bay thẳng vào vùng cấm giả lập; một mục tiêu khác bay ngoài vùng"
+  description: "UAV bay thẳng vào vùng cấm giả lập; một mục tiêu bay ngoài vùng; một mục tiêu xuất hiện muộn và mất dấu giữa chừng"
   duration_s: 60.0
-  targets:                          # bay thẳng đều: vị trí lúc t = 0 (ENU, m), vận tốc (m/s)
-    - {start_m: [600.0, 0.0, 120.0], velocity_mps: [-7.0, 0.0, 0.0]}   # vào vùng cấm ở t ≈ 42,9 s
-    - {start_m: [700.0, -400.0, 80.0], velocity_mps: [0.0, 7.0, 0.0]}  # luôn ở ngoài vùng cấm
+  # Mỗi mục tiêu bay thẳng đều: vị trí lúc t = 0 (ENU, m), vận tốc (m/s).
+  # visible_s: các khoảng [đầu, cuối) (s), tăng dần, mục tiêu được phát hiện và có track.
+  # CPI k có mục tiêu khi giữa CPI, (k + 0,5) · cpi_s, nằm trong một khoảng. Mỗi khoảng là
+  # một track mới: mất dấu rồi bắt lại thì có track_id mới. Mỗi khoảng, và mỗi quãng giữa
+  # hai khoảng, phải chứa ít nhất một CPI. Truth vẫn có ở mọi CPI.
+  targets:
+    - start_m: [600.0, 0.0, 120.0]   # vào vùng cấm ở t ≈ 42,9 s
+      velocity_mps: [-7.0, 0.0, 0.0]
+      visible_s: [[0.0, 60.0]]
+    - start_m: [700.0, -400.0, 80.0]  # luôn ở ngoài vùng cấm
+      velocity_mps: [0.0, 7.0, 0.0]
+      visible_s: [[0.0, 60.0]]
+    - start_m: [100.0, 700.0, 100.0]  # từ phía bắc tiến về vùng; "canh_bao" từ t ≈ 35,7 s, không vào
+      velocity_mps: [0.0, -7.0, 0.0]
+      visible_s: [[10.0, 30.0], [33.0, 60.0]]  # xuất hiện ở 10 s, mất dấu 30–33 s, bắt lại thành track mới
 
 channel:                            # chỉ các khóa mock cần, cùng tên với bộ sinh kênh (#50)
   carrier_hz: 3.75e+9
