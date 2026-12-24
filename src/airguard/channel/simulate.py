@@ -1,3 +1,5 @@
+"""Bộ sinh đáp ứng tần số kênh 5G UL-SRS đa UE, mảng ULA và nhiễu phản xạ tĩnh."""
+
 from typing import Any
 
 import numpy as np
@@ -11,6 +13,21 @@ from airguard.channel.trajectory import scenario_trajectory
 def simulate(
     cfg: dict[str, Any], rng: np.random.Generator, t_start: float = 0.0
 ) -> NDArray[np.complex128]:
+    """Sinh tensor đáp ứng kênh ``H[u, n, k, m]`` cho 2 UE phát và mảng ULA gNB thu.
+
+    Mô hình gồm: đường truyền thẳng UE -> gNB, các điểm phản xạ tĩnh (clutter), echo từ UAV
+    chuyển động (tán xạ Swerling-1 độc lập theo UE) và nhiễu ``CN(0, 1)``. Công thức bám
+    Sturm & Wiesbeck (2011), ``doi:10.1109/JPROC.2011.2131110``, Eq. (5), và Gurung et al.
+    (2026), ``arXiv:2608.05826``, Sec. III-B.
+
+    Args:
+        cfg: Cấu hình kịch bản đã gộp từ :func:`airguard.io.config.load_scenario`.
+        rng: Bộ sinh số ngẫu nhiên NumPy cho pha tán xạ echo và nhiễu AWGN.
+        t_start: Thời điểm bắt đầu CPI tính bằng giây.
+
+    Returns:
+        Mảng phức hình dạng ``(num_ues, gnb_antennas, num_tones, srs_per_cpi)``.
+    """
     ch = cfg["channel"]
     t = t_start + np.arange(ch["srs_per_cpi"]) * ch["srs_period_s"]
     wavelength = c / ch["carrier_hz"]
@@ -51,19 +68,44 @@ def simulate(
 
 
 def steering_vector(ch: dict[str, Any], source: ArrayLike) -> NDArray[np.complex128]:
-    offset = np.asarray(source, dtype=float) - ch["gnb_m"]
+    """Tính vectơ lái mảng ULA 1D ``a_n(theta) = exp(+j * 2 * pi * (d/lambda) * n * sin(theta))``.
+
+    Trong không gian 3D, ``sin(theta) = ((source - gnb) . e_axis) / ||source - gnb||`` là sin
+    của góc nón 3D so với trục mảng ``antenna_axis`` (Gurung et al. 2026, Sec. III-A).
+
+    Args:
+        ch: Khối ``channel`` trong cấu hình, chứa ``gnb_m``, ``antenna_axis``, ``gnb_antennas``,
+            ``antenna_spacing_wavelengths``.
+        source: Tọa độ ENU của nguồn sóng tới (m), hình dạng ``(..., 3)``.
+
+    Returns:
+        Mảng phức hình dạng ``(..., gnb_antennas)`` có mô-đun đơn vị.
+
+    Raises:
+        ValueError: Nếu ``antenna_axis`` là vectơ 0 hoặc bất kỳ nguồn nào trùng vị trí ``gnb_m``.
+    """
     axis = np.asarray(ch["antenna_axis"], dtype=float)
+    axis_norm = float(np.linalg.norm(axis))
+    if axis_norm == 0.0:
+        raise ValueError("antenna_axis must be a non-zero 3D vector")
+
+    offset = np.asarray(source, dtype=float) - ch["gnb_m"]
     distance = np.linalg.norm(offset, axis=-1)
-    sin_theta = offset @ axis / (distance * np.linalg.norm(axis))
+    if np.any(distance == 0.0):
+        raise ValueError("source position must not coincide with gnb_m")
+
+    sin_theta = np.clip((offset @ axis) / (distance * axis_norm), -1.0, 1.0)
     n = np.arange(ch["gnb_antennas"])
     spacing = ch["antenna_spacing_wavelengths"]
     return np.exp(2j * np.pi * spacing * n * sin_theta[..., np.newaxis])
 
 
 def tone_phase(ch: dict[str, Any], tau: NDArray[np.float64]) -> NDArray[np.complex128]:
+    """Tính thừa số pha miền tần số ``exp(-j * 2 * pi * k * delta_f_SRS * tau)`` (mỗi tone ``k``)."""
     k = np.arange(ch["num_tones"])
     return np.exp(-2j * np.pi * k * ch["tone_spacing_hz"] * tau[..., np.newaxis])
 
 
 def complex_normal(rng: np.random.Generator, shape: tuple[int, ...]) -> NDArray[np.complex128]:
+    """Sinh mảng nhiễu chuẩn phức đối xứng tròn ``CN(0, 1)`` có hình dạng ``shape``."""
     return (rng.standard_normal(shape) + 1j * rng.standard_normal(shape)) / np.sqrt(2)

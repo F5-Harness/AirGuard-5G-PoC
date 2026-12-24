@@ -7,7 +7,7 @@ run:
   cpi_ms: 320      # độ dài một CPI (ms); xử lý mỗi CPI phải nhanh hơn mức này
   output_dir: results
 
-channel:           # V1: tham số bộ sinh kênh H[k, m]
+channel:           # @pd-phuc: tham số bộ sinh kênh H[k, m]
   carrier_hz: 3.75e+9
   bandwidth_hz: 100.0e+6
   subcarrier_spacing_hz: 30.0e+3
@@ -32,5 +32,5 @@ channel:           # V1: tham số bộ sinh kênh H[k, m]
     - {position_m: [-200.0, 350.0, 15.0], to_echo_db: 10.0}
 dsp: {}            # @PasserineVKK: SVD, Range-Doppler, CFAR
 tracker: {}        # @PasserineVKK: Gauss-Newton, EKF, Hungarian
-geofence: {}       # @pd-phuc: tệp GeoJSON trong data/geo/, ngưỡng cảnh báo
+geofence: {}       # @NgoHoangThaiDuong: tệp GeoJSON trong data/geo/, ngưỡng cảnh báo
 eval: {}           # @ThachTheStone: chỉ số, số lần Monte Carlo

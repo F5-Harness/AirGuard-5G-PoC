@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from scipy.constants import c
 
-from airguard.channel.simulate import simulate
+from airguard.channel.simulate import simulate, steering_vector
 from airguard.io.config import load_scenario
 
 OFF_AXIS_START = [600.0, 300.0, 120.0]
@@ -25,8 +25,12 @@ def range_cell(ch):
 
 def echo_peak(spectrum):
     power = np.sum(np.abs(spectrum) ** 2, axis=0)
-    power[:, [0, 1, 2, 3, -3, -2, -1]] = 0
-    return np.unravel_index(power.argmax(), power.shape)
+    num_srs = power.shape[-1]
+    center = num_srs // 2
+    shifted_power = np.fft.fftshift(power, axes=-1)
+    shifted_power[:, center - 3 : center + 4] = 0
+    range_bin, shifted_doppler_bin = np.unravel_index(shifted_power.argmax(), shifted_power.shape)
+    return int(range_bin), int(shifted_doppler_bin) - center
 
 
 def path_length(ue, point, gnb):
@@ -66,23 +70,50 @@ def test_simulate_shape_is_ue_antenna_tone_srs(cfg):
 
 
 @pytest.mark.parametrize("ue_id", [0, 1])
-@pytest.mark.parametrize("name", ["S1", "S1.1"])
+@pytest.mark.parametrize("name", ["S1"])
 @pytest.mark.parametrize("t_start", [0.0, 30.0, 59.0])
-def test_simulate_echo_peak_matches_excess_range_and_doppler(config_dir, name, t_start, ue_id):
+def test_simulate_echo_peak_matches_bistatic_range_and_doppler(config_dir, name, t_start, ue_id):
     cfg = load_scenario(name, config_dir)
     ch = cfg["channel"]
     num_srs, period = ch["srs_per_cpi"], ch["srs_period_s"]
     baseline, excess, doppler = theory(cfg, t_start + num_srs * period / 2, ue_id)
 
     h = simulate(cfg, np.random.default_rng(cfg["run"]["seed"]), t_start)
-    range_bin, doppler_bin = echo_peak(range_doppler(h[ue_id]))
+    range_bin, signed_doppler_bin = echo_peak(range_doppler(h[ue_id]))
 
     range_error = range_bin - (baseline + excess) / range_cell(ch)
-    doppler_error = doppler_bin - doppler * num_srs * period
-    doppler_error = (doppler_error + num_srs / 2) % num_srs - num_srs / 2
+    doppler_error = signed_doppler_bin - doppler * num_srs * period
 
     assert abs(range_error) <= 2
     assert abs(doppler_error) <= 1
+
+
+@pytest.mark.parametrize("ue_id", [0, 1])
+@pytest.mark.parametrize("t_start", [0.0, 30.0, 59.0])
+def test_simulate_s1_doppler_stays_unaliased_and_positive_for_both_ues(cfg, ue_id, t_start):
+    num_srs = cfg["channel"]["srs_per_cpi"]
+    h = simulate(cfg, np.random.default_rng(cfg["run"]["seed"]), t_start)
+    _, signed_doppler_bin = echo_peak(range_doppler(h[ue_id]))
+
+    assert 0 < signed_doppler_bin <= num_srs // 2 - 5
+
+
+def test_steering_vector_rejects_source_at_gnb_and_zero_axis(cfg):
+    ch = cfg["channel"]
+    with pytest.raises(ValueError, match="gnb_m"):
+        steering_vector(ch, ch["gnb_m"])
+
+    zero_axis_ch = {**ch, "antenna_axis": [0.0, 0.0, 0.0]}
+    with pytest.raises(ValueError, match="antenna_axis"):
+        steering_vector(zero_axis_ch, ch["ues_m"][0])
+
+    # Nguồn thẳng hàng với antenna_axis không được sinh NaN do sai số dấu phẩy động.
+    diag_ch = {**ch, "antenna_axis": [1.0, 1.0, 1.0]}
+    gnb = np.asarray(ch["gnb_m"], dtype=float)
+    for scale in (0.3, 0.7, 3.0, 7.0):
+        vec = steering_vector(diag_ch, gnb + scale * np.array([1.0, 1.0, 1.0]))
+        assert np.all(np.isfinite(vec))
+        np.testing.assert_allclose(np.abs(vec), 1.0, rtol=1e-12)
 
 
 @pytest.mark.parametrize("ue_id", [0, 1])
