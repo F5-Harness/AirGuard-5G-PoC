@@ -55,7 +55,7 @@ Phạm vi quyết định:
 
 * Repo có hai giao diện và hai bộ công cụ (uv và npm) cho tới khi quyết định bỏ `app/`.
 * CI chưa kiểm tra `frontend/`. Cần thêm job (DevOps); trước đó, kết quả lint, test, build chạy tay phải ghi vào PR.
-* Cần script chuyển `results/mock/` (parquet) sang JSON, kéo theo phụ thuộc Python đọc parquet.
+* Python ghi thẳng JSON theo `docs/data-contract.md` (#17); Parquet chỉ dùng để lưu lần chạy ở #26, sau đó xuất JSON theo cùng hợp đồng.
 * Dữ liệu là bản ghi sẵn, không phải trực tiếp.
 * `make app` vẫn chạy Streamlit. Tiêu chí của #29 (`make app` hiển thị mock run) cần sửa `Makefile` hoặc sửa tiêu chí.
 * Việc `.streamlit/config.toml` trong #27 được thay bằng token trong `frontend/`.
