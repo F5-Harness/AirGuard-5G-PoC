@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { makeFixture } from './fixtures'
 
-test('fixture 30 UAV lúc bắt đầu mất tín hiệu một UAV, cuối có 3 nguy hiểm, 5 cảnh báo', () => {
+test('fixture 30 UAV lúc bắt đầu mất tín hiệu một UAV, cuối có 3 khẩn, 5 cảnh báo', () => {
   const run = makeFixture(30)
   const last = run.tracks.map((t) => t.samples.at(-1)!)
   expect(last.filter((s) => s.level === 'danger')).toHaveLength(3)

@@ -15,7 +15,7 @@ test('gom các mục Theo dõi ở sát nhau, giữ nguyên phần còn lại', 
 
 test.each([
   ['cảnh báo', at('b', 1, 'warning')],
-  ['nguy hiểm', at('b', 1, 'danger')],
+  ['khẩn', at('b', 1, 'danger')],
   ['mất tín hiệu', at('b', 1, 'watch', true)],
   ['đang chọn', at('sel', 1)],
 ])('không bao giờ gom mục %s', (_, special) => {

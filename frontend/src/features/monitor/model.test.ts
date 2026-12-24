@@ -88,3 +88,47 @@ test('diễn biến: xuất hiện, đổi mức, mất tín hiệu; mới nhấ
     [1, 'UAV-01', 'xuất hiện', 'watch'],
   ])
 })
+
+const events = (...history: Sample[]) =>
+  levelEvents([track('a', history)])
+    .map((e) => [e.t_s, e.text, e.level])
+    .reverse()
+
+test('chỉ ghi vào vùng khi trước đó còn ở ngoài', () => {
+  expect(events(sample(0, 'warning', 5), sample(1, 'danger', 0))).toEqual([
+    [1, 'xuất hiện', 'warning'],
+    [2, 'vào vùng', 'danger'],
+  ])
+  expect(events(sample(0, 'warning', 0), sample(1, 'danger', 0))).toEqual([
+    [1, 'xuất hiện', 'warning'],
+    [2, 'tăng mức', 'danger'],
+  ])
+})
+
+// sample(cpi) có t_s = cpi + 1 nên cpi lẻ cho các mốc cách nhau dưới 1 s
+test('hạ mức chỉ ghi khi đã giữ 1 s, tính đến thời điểm đang xem', () => {
+  const history = [sample(0, 'danger'), sample(1, 'warning'), sample(1.5, 'warning')]
+  expect(events(...history)).toEqual([[1, 'xuất hiện', 'danger']])
+  expect(events(...history, sample(2, 'warning'))).toEqual([
+    [1, 'xuất hiện', 'danger'],
+    [2, 'hạ mức', 'warning'],
+  ])
+})
+
+test('xuống rồi lên lại trong 1 s thì không ghi gì; lên cao hơn thì ghi ngay', () => {
+  const flicker = [sample(0, 'warning'), sample(1, 'watch'), sample(1.5, 'warning')]
+  expect(events(...flicker, sample(3, 'warning'))).toEqual([[1, 'xuất hiện', 'warning']])
+  expect(events(...flicker, sample(1.75, 'danger'))).toEqual([
+    [1, 'xuất hiện', 'warning'],
+    [2.75, 'tăng mức', 'danger'],
+  ])
+})
+
+test('hạ hai bậc liên tiếp: mỗi mức được ghi khi mức đó trở xuống đã giữ 1 s', () => {
+  const history = [sample(0, 'danger'), sample(1, 'warning'), sample(1.5, 'watch')]
+  expect(events(...history, sample(2, 'watch'), sample(2.5, 'watch'))).toEqual([
+    [1, 'xuất hiện', 'danger'],
+    [2, 'hạ mức', 'warning'],
+    [2.5, 'hạ mức', 'watch'],
+  ])
+})

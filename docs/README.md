@@ -16,6 +16,7 @@ Cần biết gì thì mở file nào. Mỗi chủ đề một file nguồn: sử
 | Vì sao giao diện dùng React thay vì Streamlit | [adr/0002-ui-stack.md](adr/0002-ui-stack.md) |
 | Ai phụ trách mô-đun nào | [.github/CODEOWNERS](../.github/CODEOWNERS) |
 | Màu, font, mức cảnh báo và cách chạy front-end | [ux/design-tokens.md](ux/design-tokens.md) |
+| Cài, sinh mock, chạy và kiểm tra giao diện React | [frontend/README.md](../frontend/README.md) |
 | Checklist hồ sơ dự thi, câu hỏi gửi BTC | [ho-so/checklist.md](ho-so/checklist.md) |
 | Dàn ý và phân công viết thuyết minh | [ho-so/thuyet-minh.md](ho-so/thuyet-minh.md) |
 

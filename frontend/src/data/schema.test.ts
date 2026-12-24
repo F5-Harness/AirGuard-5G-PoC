@@ -36,17 +36,18 @@ test('khan được phép đi kèm distance_m > 0 (geofence giữ mức)', () =>
   expect(run.tracks[0].samples[0]).toMatchObject({ level: 'danger', distance_m: 4.3 })
 })
 
+// đề cương 7.5: trong vùng cấm bay nhưng ngoài hành lang là canh_bao
+test('canh_bao được phép đi kèm distance_m = 0', () => {
+  const run = parse((f) => Object.assign(f.alerts[0], { level: 'canh_bao', distance_m: 0 }))
+  expect(run.tracks[0].samples[0]).toMatchObject({ level: 'warning', distance_m: 0 })
+})
+
 test.each([
   ['schema_version 1', (f: any) => (f.meta.schema_version = 1), /schema_version/],
   ['thiếu cột', (f: any) => delete f.tracks[0].x, /tracks\.json[\s\S]*x/],
   ['sai kiểu', (f: any) => (f.tracks[0].x = '1'), /tracks\.json/],
   ['mức cảnh báo lạ', (f: any) => (f.alerts[0].level = 'danger'), /alerts\.json/],
   ['khoảng cách âm', (f: any) => (f.alerts[0].distance_m = -1), /distance_m/],
-  [
-    'trong vùng mà không phải khan',
-    (f: any) => Object.assign(f.alerts[0], { distance_m: 0, level: 'canh_bao' }),
-    /khan/,
-  ],
   ['zone_id lạ', (f: any) => (f.alerts[0].zone_id = 'X'), /zone_id "X"/],
   ['track thiếu alert', (f: any) => f.alerts.shift(), /track 0, CPI 0/],
   ['alert thừa', (f: any) => f.tracks.shift(), /track 0, CPI 0/],

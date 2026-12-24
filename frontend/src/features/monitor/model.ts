@@ -1,4 +1,5 @@
-import { LEVELS, type Level } from '../../data/schema'
+import { LEVEL_DOWN_HOLD_S } from '../../config'
+import { LEVELS, type Level, type Sample } from '../../data/schema'
 import type { TrackState } from '../../data/select'
 
 // Suy ra những gì màn Giám sát hiển thị từ dữ liệu của Python. Không tự tính mức cảnh báo.
@@ -70,21 +71,55 @@ export interface LevelEvent {
   text: string
 }
 
+// Chống nhấp nháy trong Diễn biến: lên mức thì ghi ngay, xuống mức chỉ ghi khi đã giữ
+// LEVEL_DOWN_HOLD_S. Banner, bản đồ, danh sách vẫn hiện đúng mức Python ghi.
+function levelChanges(id: string, history: Sample[]): LevelEvent[] {
+  const events: LevelEvent[] = []
+  let logged: Level | undefined
+  let below: number[] = [] // các dòng liên tiếp thấp hơn mức đang ghi (chỉ số trong history)
+
+  const log = (i: number, level: Level) => {
+    const s = history[i]
+    const previous = history[i - 1]
+    const text = !logged
+      ? 'xuất hiện'
+      : previous.distance_m > 0 && s.distance_m === 0
+        ? 'vào vùng'
+        : rank(level) > rank(logged)
+          ? 'tăng mức'
+          : 'hạ mức'
+    events.push({ t_s: s.t_s, id, level, text })
+    logged = level
+  }
+
+  history.forEach((s, i) => {
+    if (!logged || rank(s.level) > rank(logged)) {
+      log(i, s.level)
+      below = []
+    } else if (s.level === logged) {
+      below = []
+    } else {
+      below.push(i)
+      const from_s = s.t_s - LEVEL_DOWN_HOLD_S + 1e-9 // sai số cộng số thực
+      // dòng đang có hiệu lực ở đầu cửa sổ giữ; -1 là chưa giữ đủ lâu
+      const start = below.findLastIndex((j) => history[j].t_s <= from_s)
+      if (start < 0) return
+      const held = Math.max(...below.slice(start).map((j) => rank(history[j].level)))
+      // mức mới tính từ lúc dữ liệu bắt đầu ở mức đó trở xuống
+      const since = below.findLastIndex((j) => rank(history[j].level) > held) + 1
+      log(below[since], LEVELS[held])
+      below = below.slice(since).filter((_, k, rest) =>
+        rest.slice(k).every((j) => rank(history[j].level) < held),
+      )
+    }
+  })
+  return events
+}
+
 export function levelEvents(states: TrackState[]): LevelEvent[] {
   return states
     .flatMap(({ id, history, lost, current }) => {
-      const changes = history.flatMap((s, i): LevelEvent[] => {
-        const previous = history[i - 1]
-        if (previous?.level === s.level) return []
-        const text = !previous
-          ? 'xuất hiện'
-          : s.distance_m === 0
-            ? 'vào vùng'
-            : rank(s.level) > rank(previous.level)
-              ? 'tăng mức'
-              : 'hạ mức'
-        return [{ t_s: s.t_s, id, level: s.level, text }]
-      })
+      const changes = levelChanges(id, history)
       if (lost) {
         changes.push({ t_s: current.t_s, id, level: current.level, text: 'mất tín hiệu' })
       }

@@ -1,18 +1,11 @@
 import { z } from 'zod'
+import { CONTRACT_LEVELS, toUiLevel } from './levels'
 
 // Hợp đồng dữ liệu schema v2 do `io` giữ: docs/data-contract.md (PR #56, #61).
 // Đơn vị SI; toạ độ ENU (m) gốc tại `meta.origin`. Chỉ khai các cột giao diện dùng.
 export const SCHEMA_VERSION = 2
 export const LEVELS = ['watch', 'warning', 'danger'] as const
 export type Level = (typeof LEVELS)[number]
-
-// Python quyết định mức; giao diện chỉ đổi sang tên hiển thị
-const CONTRACT_LEVELS = ['theo_doi', 'canh_bao', 'khan'] as const
-const DISPLAY_LEVEL: Record<(typeof CONTRACT_LEVELS)[number], Level> = {
-  theo_doi: 'watch',
-  canh_bao: 'warning',
-  khan: 'danger',
-}
 
 const count = z.number().int().min(0)
 const point = z.tuple([z.number(), z.number()])
@@ -51,16 +44,14 @@ const TrackRows = z.array(
 )
 
 const AlertRows = z.array(
-  z
-    .object({
-      cpi: count,
-      t: z.number(),
-      track_id: count,
-      level: z.enum(CONTRACT_LEVELS),
-      zone_id: z.string().min(1),
-      distance_m: z.number().min(0),
-    })
-    .refine((a) => a.distance_m > 0 || a.level === 'khan', 'distance_m = 0 thì level phải là khan'),
+  z.object({
+    cpi: count,
+    t: z.number(),
+    track_id: count,
+    level: z.enum(CONTRACT_LEVELS),
+    zone_id: z.string().min(1),
+    distance_m: z.number().min(0),
+  }),
 )
 
 export interface Sample {
@@ -118,7 +109,7 @@ export function parseRun(meta: unknown, tracks: unknown, alerts: unknown): Run {
       vx_mps: row.vx,
       vy_mps: row.vy,
       vz_mps: row.vz,
-      level: DISPLAY_LEVEL[alert.level],
+      level: toUiLevel(alert.level),
       zone_id: alert.zone_id,
       distance_m: alert.distance_m,
     })

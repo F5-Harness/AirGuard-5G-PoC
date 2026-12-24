@@ -1,6 +1,7 @@
 import type { Layer } from '@deck.gl/core'
 import { PathLayer, PolygonLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
 import { LEVEL_INFO } from '../components/levels'
+import { CLUSTER_RADIUS_PX, RING_RADII_M } from '../config'
 import type { Meta, Run } from '../data/schema'
 import { formatClock, type TrackState } from '../data/select'
 import { clusterWatch, metersPerPixel, ringsVisible, type Cluster } from './cluster'
@@ -20,11 +21,10 @@ export function buildLayers(
     coordinateSystem: 'meter-offsets' as const,
     coordinateOrigin: [lon_deg, lat_deg, 0] as [number, number, number],
   }
-  // các dấu cách nhau dưới 36 px thì gom
   const { singles, clusters } =
     zoom === null
       ? { singles: states, clusters: [] }
-      : clusterWatch(states, 36 * metersPerPixel(zoom, lat_deg), selectedId)
+      : clusterWatch(states, CLUSTER_RADIUS_PX * metersPerPixel(zoom, lat_deg), selectedId)
   const selected = states.filter((s) => s.id === selectedId)
   const labelled = singles.filter(
     (s) => s.id === selectedId || s.current.level === 'danger' || s.lost,
@@ -102,15 +102,14 @@ export function buildLayers(
     backgroundPadding: [6, 3],
   })
 
-  // vòng tầm quanh gNB, mỗi vòng cách nhau 250 m
+  // vòng tầm quanh gNB
   const [gx, gy] = run.meta.gnb_m
-  const radii_m = [250, 500, 750, 1000]
   const showRings = zoom !== null && ringsVisible(zoom, lat_deg)
   const rings = new ScatterplotLayer<number>({
     ...meters,
     id: 'rings',
     visible: showRings,
-    data: radii_m,
+    data: RING_RADII_M,
     getPosition: () => [gx, gy, 0],
     getRadius: (r) => r,
     filled: false,
@@ -123,7 +122,7 @@ export function buildLayers(
     ...meters,
     id: 'ring-labels',
     visible: showRings,
-    data: [{ text: 'gNB', y: gy }, ...radii_m.map((r) => ({ text: `${r} m`, y: gy + r }))],
+    data: [{ text: 'gNB', y: gy }, ...RING_RADII_M.map((r) => ({ text: `${r} m`, y: gy + r }))],
     getPosition: (d) => [gx, d.y, 0],
     getText: (d) => d.text,
     getColor: [...tokenRgb('muted'), 190],

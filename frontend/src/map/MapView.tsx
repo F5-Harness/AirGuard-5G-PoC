@@ -11,6 +11,7 @@ import {
   type MapInstance,
 } from 'react-map-gl/maplibre'
 import { LEVEL_INFO } from '../components/levels'
+import { RING_RADII_M } from '../config'
 import type { Run } from '../data/schema'
 import type { TrackState } from '../data/select'
 import { useRunStore } from '../data/store'
@@ -64,10 +65,10 @@ export function MapView({ run }: { run: Run }) {
   const lonLat = toLonLat(run.meta.origin)
   const [gx, gy] = run.meta.gnb_m
   const [gnbLon, gnbLat] = lonLat(gx, gy)
-  // đường kính vệt quét trên màn hình, khớp vòng tầm 1000 m
+  // đường kính vệt quét trên màn hình, khớp vòng tầm ngoài cùng
   const { lat_deg } = run.meta.origin
   const sweep_px =
-    zoom !== null && ringsVisible(zoom, lat_deg) ? 2000 / metersPerPixel(zoom, lat_deg) : 0
+    zoom !== null && ringsVisible(zoom, lat_deg) ? (2 * RING_RADII_M.at(-1)!) / metersPerPixel(zoom, lat_deg) : 0
 
   return (
     <>
