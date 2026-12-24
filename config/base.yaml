@@ -20,11 +20,16 @@ channel:           # @pd-phuc: tham số bộ sinh kênh H[k, m]
   direct_to_echo_db: 30.0       # TẠM: đường thẳng mạnh hơn echo
   gnb_antennas: 4               # ULA
   antenna_spacing_wavelengths: 0.5
+  antenna_axis: [0.0, 1.0, 0.0] # TẠM: hướng dãy anten; góc tới 0 là hướng đông hoặc tây
   # Tọa độ ENU (m), gốc ở mặt đất ngay dưới gNB
   gnb_m: [0.0, 0.0, 25.0]       # TẠM
   ues_m:                        # TẠM
     - [-240.0, 0.0, 2.0]
     - [0.0, -240.0, 2.0]
+  reflectors:                   # TẠM: nhà ga, công trình; mạnh hơn echo bao nhiêu dB
+    - {position_m: [150.0, 200.0, 20.0], to_echo_db: 20.0}
+    - {position_m: [300.0, -150.0, 30.0], to_echo_db: 15.0}
+    - {position_m: [-200.0, 350.0, 15.0], to_echo_db: 10.0}
 dsp: {}            # @PasserineVKK: SVD, Range-Doppler, CFAR
 tracker: {}        # @PasserineVKK: Gauss-Newton, EKF, Hungarian
 geofence: {}       # @NgoHoangThaiDuong: tệp GeoJSON trong data/geo/, ngưỡng cảnh báo
