@@ -19,6 +19,8 @@ htmlcov/
 
 # --- Kết quả chạy: không commit ---
 /results/
+# JSON xuất cho front-end (ADR 0002), sinh lại được bằng python -m airguard.io.mock
+/frontend/public/data/
 
 # --- Dữ liệu nặng: không commit (baseline nhỏ cho kiểm thử hồi quy để dạng JSON trong tests/) ---
 *.npy

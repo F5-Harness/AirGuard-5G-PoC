@@ -1,6 +1,6 @@
 # data/geo
 
-GeoJSON ranh giới sân bay và đường băng quanh Cảng hàng không quốc tế Tân Sơn Nhất.
+GeoJSON ranh giới sân bay và đường băng quanh Cảng hàng không quốc tế Tân Sơn Nhất (phụ trách: @NgoHoangThaiDuong).
 
 - Hệ tọa độ WGS84 (EPSG:4326), thứ tự `[kinh độ, vĩ độ]` theo chuẩn RFC 7946 GeoJSON.
 - Giữ tệp nhỏ: pre-commit chặn tệp lớn hơn 1 MB.

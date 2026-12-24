@@ -1,0 +1,50 @@
+# Bộ dữ liệu MẪU (mock run) để dựng giao diện (#17). Gộp đè lên base.yaml như một kịch bản.
+# Sinh: uv run python -m airguard.io.mock --out results/mock
+# Mọi số ở đây là giả lập cho UI: không phải kết quả thuật toán, không dùng để báo số liệu.
+# Định dạng tệp đầu ra: docs/data-contract.md
+
+run:
+  seed: 7
+
+scenario:
+  id: MOCK
+  name: "Mock run cho giao diện"
+  description: "UAV bay thẳng vào vùng cấm giả lập; một mục tiêu khác bay ngoài vùng"
+  duration_s: 60.0
+  targets:                          # bay thẳng đều: vị trí lúc t = 0 (ENU, m), vận tốc (m/s)
+    - {start_m: [600.0, 0.0, 120.0], velocity_mps: [-7.0, 0.0, 0.0]}   # vào vùng cấm ở t ≈ 42,9 s
+    - {start_m: [700.0, -400.0, 80.0], velocity_mps: [0.0, 7.0, 0.0]}  # luôn ở ngoài vùng cấm
+
+channel:                            # chỉ các khóa mock cần, cùng tên với bộ sinh kênh (#50)
+  carrier_hz: 3.75e+9
+  srs_period_s: 2.5e-3              # Doppler không nhập nhằng trong ±200 Hz, tức |rdot_bi| < 16 m/s
+  srs_per_cpi: 128                  # 128 × 2,5 ms = 320 ms = run.cpi_ms
+  antenna_axis: [0.0, 1.0, 0.0]
+  gnb_m: [0.0, 0.0, 25.0]
+  ues_m:
+    - [-240.0, 0.0, 2.0]
+    - [0.0, -240.0, 2.0]
+
+mock:
+  origin: {lat_deg: 10.8188, lon_deg: 106.6520}  # TẠM: gốc ENU (chân gNB) gần Tân Sơn Nhất, chờ #11 và #28
+  zone:                             # vùng cấm GIẢ LẬP, hình chữ nhật trong ENU; không phải ranh giới thật
+    id: Z-MOCK
+    name: "Vùng cấm giả lập"
+    east_m: [-100.0, 300.0]
+    north_m: [-200.0, 200.0]
+  warn_distance_m: 250.0            # ngoài vùng và cách vùng ≤ mức này: "canh_bao"; trong vùng: "khan"
+  noise:                            # độ lệch chuẩn của sai số đo giả
+    position_m: 5.0
+    velocity_mps: 0.5
+    r_bi_m: 3.0
+    rdot_bi_mps: 0.3
+    theta_rad: 0.01
+    power_db: 1.0
+  target_power_db: 15.0             # đỉnh mục tiêu (dB) so với nền nhiễu trung bình của bản đồ RD (0 dB)
+  rd:                               # bản đồ Range-Doppler mẫu
+    cpis: [0, 93, 186]              # CPI được xuất bản đồ; phải < số CPI của lần chạy
+    range_bin_m: 8.0
+    range_max_m: 2000.0             # phải là bội của range_bin_m
+    peak_width_bins: 1.0            # độ lệch chuẩn của đỉnh Gauss, tính bằng ô, ở cả hai chiều
+    direct_db: 45.0                 # đường thẳng UE → gNB tại Doppler 0, chỉ có trong rd_raw
+    clutter_db: 25.0                # vệt phản xạ tĩnh dọc Doppler 0, chỉ có trong rd_raw
