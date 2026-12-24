@@ -79,6 +79,7 @@ def test_valid_values_construct_and_are_frozen(cls, fields):
         (Alert, VALID_ALERT, "cpi", -1),
         (Alert, VALID_ALERT, "distance_m", -0.1),
         (Alert, VALID_ALERT, "distance_m", math.inf),
+        (Alert, VALID_ALERT, "distance_m", math.nan),
         (Alert, VALID_ALERT, "zone_id", ""),
         (Alert, VALID_ALERT, "zone_id", "  "),
     ],

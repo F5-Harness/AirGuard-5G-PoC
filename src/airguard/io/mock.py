@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import numbers
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -192,8 +193,15 @@ def track_segments(
     found = []
     for p, tg in enumerate(cfg["scenario"]["targets"]):
         key = f"scenario.targets[{p}].visible_s"
+        if "visible_s" not in tg:
+            raise ValueError(f"{key} thiếu: cần list các khoảng [đầu, cuối] (s), có thể rỗng")
+        intervals = tg["visible_s"]
+        if not isinstance(intervals, list) or not all(
+            isinstance(iv, list) and len(iv) == 2 and all(map(_is_seconds, iv)) for iv in intervals
+        ):
+            raise ValueError(f"{key} phải là list các cặp số [đầu, cuối] (s), nhận {intervals!r}")
         prev_last_cpi = None
-        for start_s, end_s in tg["visible_s"]:
+        for start_s, end_s in intervals:
             if not 0.0 <= start_s < end_s <= duration_s:
                 raise ValueError(
                     f"{key} cần 0 ≤ đầu < cuối ≤ duration_s = {duration_s} s, "
@@ -211,6 +219,11 @@ def track_segments(
             prev_last_cpi = int(cpis[-1])
     found.sort(key=lambda seg: (seg[0], seg[1]))
     return [(p, cpis) for _, p, cpis in found]
+
+
+def _is_seconds(value: object) -> bool:
+    """Số thực, không phải ``bool``: dùng để kiểm các mốc thời gian trong config."""
+    return isinstance(value, numbers.Real) and not isinstance(value, bool)
 
 
 def _state(pos: NDArray[np.float64], vel: NDArray[np.float64]) -> dict[str, float]:
@@ -288,7 +301,7 @@ def build_mock_run(cfg: dict[str, Any], seed: int) -> dict[str, Any]:
 
     # Khoảng cách tính từ đúng các dòng sẽ ghi vào tracks.json, rồi làm tròn; mức tính từ
     # khoảng cách đã làm tròn. Nhờ vậy alerts.json khớp tracks.json và khớp chính nó.
-    track_xy = np.array([[r["x"], r["y"]] for r in track_rows])
+    track_xy = np.array([[r["x"], r["y"]] for r in track_rows], dtype=float).reshape(-1, 2)
     distance = np.round(zone_distance_m(track_xy, mk["zone"]), FLOAT_DIGITS)
     levels = alert_levels(distance, mk["warn_distance_m"])
     alerts = [

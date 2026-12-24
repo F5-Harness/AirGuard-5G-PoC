@@ -71,6 +71,16 @@ def test_run_alerts_are_one_per_existing_track_at_end_of_its_cpi(small_cfg):
     )
 
 
+def test_assess_stub_measures_horizontal_distance_to_its_point_zone(small_cfg):
+    tracks = [
+        Track(track_id=0, cpi=0, x=0.0, y=0.0, z=120.0, vx=0.0, vy=0.0, vz=0.0),
+        Track(track_id=1, cpi=0, x=3.0, y=4.0, z=120.0, vx=0.0, vy=0.0, vz=0.0),
+    ]
+    alerts = stubs.assess(tracks, small_cfg)
+    # Vùng giả là điểm gốc ENU: khoảng cách ngang √(3² + 4²) = 5 m, bỏ qua độ cao.
+    assert [(a.distance_m, a.level) for a in alerts] == [(0.0, "khan"), (5.0, "theo_doi")]
+
+
 @pytest.mark.usefixtures("stub_steps")
 def test_run_produces_one_detection_per_ue_per_cpi(small_cfg):
     result = run(small_cfg)

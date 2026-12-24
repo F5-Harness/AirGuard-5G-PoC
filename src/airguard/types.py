@@ -101,7 +101,8 @@ class Track:
     """Trạng thái ước lượng của một mục tiêu tại cuối một CPI.
 
     Attributes:
-        track_id: mã track, đếm từ 0, giữ nguyên qua các CPI.
+        track_id: mã track, đếm từ 0, giữ nguyên qua các CPI và không dùng lại trong một
+            lần chạy: track mất rồi bắt lại thì có mã mới.
         cpi: chỉ số CPI của trạng thái này.
         x, y, z: vị trí ENU (m).
         vx, vy, vz: vận tốc ENU (m/s).
@@ -132,11 +133,13 @@ class Alert:
         t: thời điểm (s) tính từ đầu lần chạy, cuối CPI: ``(cpi + 1) * cpi_duration_s(cfg)``.
         track_id: track được cảnh báo.
         level: một trong ``ALERT_LEVELS``.
-        zone_id: mã vùng cấm gần track nhất (khi bằng nhau thì lấy vùng đứng trước).
+        zone_id: mã vùng cấm quyết định ``level``: vùng cho mức cao nhất; bằng mức thì vùng
+            gần hơn; vẫn bằng thì vùng đứng trước trong danh sách vùng.
         distance_m: khoảng cách ngang (m) từ track tới vùng ``zone_id``; 0 khi ở trong vùng.
 
     ``distance_m == 0`` thì ``level`` phải là ``"khan"``. Chiều ngược lại không bắt buộc:
-    geofence được giữ ``"khan"`` một lúc sau khi track ra khỏi vùng để mức không nhảy ở biên.
+    geofence có thể giữ ``"khan"`` một lúc sau khi track ra khỏi vùng để mức không nhảy ở
+    biên; khi đó ``zone_id`` là vùng đang giữ mức.
     """
 
     cpi: int

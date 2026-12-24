@@ -14,6 +14,7 @@ from airguard.io.mock import (
     build_mock_run,
     load_mock_config,
     main,
+    track_segments,
     wrap_doppler_hz,
     zone_distance_m,
 )
@@ -308,6 +309,55 @@ def test_invalid_visible_intervals_raise(mock_cfg, visible_s):
     cfg["scenario"]["targets"][2]["visible_s"] = visible_s
     with pytest.raises(ValueError, match=r"visible_s"):
         build_mock_run(cfg, SEED)
+
+
+@pytest.mark.parametrize(
+    "visible_s",
+    [
+        [10.0, 30.0],  # thiếu một lớp list
+        [[10.0, 20.0, 30.0]],  # ba số
+        [["10", "30"]],  # chuỗi
+        [[False, True]],  # bool không phải số giây
+    ],
+)
+def test_malformed_visible_intervals_raise_with_target_key(mock_cfg, visible_s):
+    cfg = copy.deepcopy(mock_cfg)
+    cfg["scenario"]["targets"][2]["visible_s"] = visible_s
+    with pytest.raises(ValueError, match=r"scenario\.targets\[2\]\.visible_s"):
+        build_mock_run(cfg, SEED)
+
+
+def test_missing_visible_intervals_raise_with_target_key(mock_cfg):
+    cfg = copy.deepcopy(mock_cfg)
+    del cfg["scenario"]["targets"][1]["visible_s"]
+    with pytest.raises(ValueError, match=r"scenario\.targets\[1\]\.visible_s"):
+        build_mock_run(cfg, SEED)
+
+
+def test_run_with_no_visible_target_has_truth_but_no_detection_track_or_alert(mock_cfg):
+    cfg = copy.deepcopy(mock_cfg)
+    for tg in cfg["scenario"]["targets"]:
+        tg["visible_s"] = []
+    run = build_mock_run(cfg, SEED)
+    assert (run["detections"], run["tracks"], run["alerts"]) == ([], [], [])
+    assert len(run["truth"]) == N_CPI * 3
+
+
+def test_track_ids_follow_first_cpi_then_target_index():
+    # Mục tiêu 0 xuất hiện sau mục tiêu 1 và 2; mục tiêu 1, 2 cùng bắt đầu ở CPI 0.
+    cfg = {
+        "scenario": {
+            "duration_s": 4.0,
+            "targets": [
+                {"visible_s": [[2.0, 4.0]]},
+                {"visible_s": [[0.0, 1.0], [3.0, 4.0]]},
+                {"visible_s": [[0.0, 4.0]]},
+            ],
+        }
+    }
+    t_mid = (np.arange(4) + 0.5) * 1.0  # CPI 1 s: giữa CPI ở 0,5; 1,5; 2,5; 3,5 s
+    segments = [(p, cpis.tolist()) for p, cpis in track_segments(cfg, t_mid)]
+    assert segments == [(1, [0]), (2, [0, 1, 2, 3]), (0, [2, 3]), (1, [3])]
 
 
 def test_rd_raw_has_direct_path_at_zero_doppler_and_svd_does_not(mock_cfg, mock_run):
