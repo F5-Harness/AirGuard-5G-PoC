@@ -72,13 +72,13 @@ Màn Phân tích tín hiệu phục vụ nhóm kỹ thuật và phần trình b�
 
 ## Mức cảnh báo (đề xuất)
 
-Số mức theo #17 và #27. Tên và điều kiện là đề xuất để thống nhất với V2; ngưỡng cụ thể đặt trong `config/`.
+Tên mức theo `Alert.level` trong #10 (`theo_doi`, `canh_bao`, `khan`). Điều kiện là đề xuất để thống nhất với V2; ngưỡng cụ thể đặt trong `config/`.
 
 | Mức | Khi nào | Gợi ý hành động hiển thị |
 |---|---|---|
 | 1. Theo dõi | Có mục tiêu, còn xa vùng cấm | "Tiếp tục theo dõi" |
 | 2. Cảnh báo | Mục tiêu gần vùng cấm hoặc đang hướng vào | "Xác nhận và chuẩn bị báo cáo" |
-| 3. Nguy hiểm | Mục tiêu ở trong vùng cấm | "Báo ngay người có thẩm quyền" |
+| 3. Khẩn | Mục tiêu ở trong vùng cấm | "Báo ngay người có thẩm quyền" |
 
 Trường hợp cần thể hiện rõ:
 
@@ -92,6 +92,6 @@ Trường hợp cần thể hiện rõ:
 
 ## Cần chốt
 
-- [ ] Tên và điều kiện của 3 mức cảnh báo (V2)
+- [ ] Điều kiện của 3 mức cảnh báo (V2)
 - [ ] Có làm nút xác nhận, ghi nhận trong PoC không (V2)
 - [ ] Tech Lead duyệt tài liệu
