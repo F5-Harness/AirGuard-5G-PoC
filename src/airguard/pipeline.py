@@ -45,8 +45,15 @@ def run(cfg: dict[str, Any], rng: np.random.Generator | None = None) -> RunResul
         cfg: cấu hình đã gộp, từ ``airguard.io.config.load_scenario``.
         rng: nguồn ngẫu nhiên; bỏ trống thì tạo bằng ``np.random.default_rng(run.seed)``.
 
+    CPI thứ ``k`` dùng generator con thứ ``k`` của ``rng`` (``rng.spawn(n_cpi)[k]``), nên
+    tái hiện được riêng một CPI mà không phải chạy lại các CPI trước:
+    ``simulate(cfg, np.random.default_rng(seed).spawn(n_cpi)[k], t_start=k * cpi_s)``.
+
     Kênh H của từng CPI được tạo rồi bỏ ngay sau khi phát hiện, nên bộ nhớ không tăng
     theo số CPI.
+
+    Raises:
+        ValueError: ``scenario.duration_s`` ngắn hơn một CPI.
     """
     seed = None
     if rng is None:
@@ -55,10 +62,15 @@ def run(cfg: dict[str, Any], rng: np.random.Generator | None = None) -> RunResul
 
     n_cpi = num_cpis(cfg)
     cpi_s = cpi_duration_s(cfg)
+    if n_cpi == 0:
+        raise ValueError(
+            f"scenario.duration_s = {cfg['scenario']['duration_s']} s ngắn hơn một CPI "
+            f"({cpi_s:g} s): không có CPI nào để chạy"
+        )
 
     detections: list[Detection] = []
-    for cpi in range(n_cpi):
-        h = simulate(cfg, rng, t_start=cpi * cpi_s)
+    for cpi, cpi_rng in enumerate(rng.spawn(n_cpi)):
+        h = simulate(cfg, cpi_rng, t_start=cpi * cpi_s)
         detections.extend(detect(h, cfg, cpi))
 
     tracks = track(detections, cfg)

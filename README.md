@@ -65,7 +65,7 @@ cfg = load_scenario("S1")  # base.yaml đã được gộp với scenarios/S1.ya
 Kiểu dữ liệu nằm trong [src/airguard/types.py](src/airguard/types.py), nối các bước bằng `airguard.pipeline.run(cfg)`. Đơn vị SI, tọa độ ENU (m) gốc dưới gNB.
 
 - `simulate(cfg, rng, t_start)` → kênh `H` phức, shape `(U, N, K, M)`: UE, anten gNB, tone SRS, lần SRS trong một CPI.
-- `detect(H, cfg, cpi)` → `list[Detection(cpi, ue_id, r_bi, rdot_bi, theta, power_db)]`: `r_bi` = R1 + R2 (m), `rdot_bi` (m/s), `theta` góc tới (rad), `power_db` (dB).
+- `detect(H, cfg, cpi)` → `list[Detection(cpi, ue_id, r_bi, rdot_bi, theta, power_db)]`: `r_bi` = R1 + R2 (m), `rdot_bi` (m/s), `theta` góc tới (rad), `power_db` (dB so với nền nhiễu của bản đồ Range-Doppler); đo trên cả CPI, tham chiếu giữa CPI.
 - `track(detections, cfg)` → `list[Track(track_id, cpi, x, y, z, vx, vy, vz)]`: vị trí (m) và vận tốc (m/s) ENU.
 - `assess(tracks, cfg)` → `list[Alert(t, track_id, level)]`: `t` (s) từ đầu lần chạy, `level` ∈ `theo_doi`, `canh_bao`, `khan`.
 - Bước nào chưa có hàm thật thì lấy hàm giả trong [src/airguard/stubs.py](src/airguard/stubs.py). Có hàm thật cùng chữ ký thì đổi dòng import trong `pipeline.py`.

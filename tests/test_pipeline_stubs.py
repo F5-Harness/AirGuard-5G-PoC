@@ -80,6 +80,39 @@ def test_run_alerts_follow_tracks_at_end_of_each_cpi(small_cfg):
     )
 
 
+@pytest.fixture
+def recorded_simulate(monkeypatch, stub_steps):
+    """Thay ``pipeline.simulate`` bằng hàm khung có ghi lại ``t_start`` và H của từng lần gọi."""
+    calls = []
+
+    def recording(cfg, rng, t_start=0.0):
+        h = stubs.simulate(cfg, rng, t_start)
+        calls.append((t_start, h))
+        return h
+
+    monkeypatch.setattr(pipeline, "simulate", recording)
+    return calls
+
+
+def test_run_passes_start_time_of_each_cpi_to_simulate(small_cfg, recorded_simulate):
+    run(small_cfg)
+    # CPI k bắt đầu tại k × 0,32 s; chỉ có sai số làm tròn của một phép nhân.
+    np.testing.assert_allclose([t for t, _ in recorded_simulate], [0.0, 0.32, 0.64], atol=1e-12)
+
+
+def test_run_cpi_k_is_reproducible_from_its_child_generator(small_cfg, recorded_simulate):
+    run(small_cfg)
+    children = np.random.default_rng(small_cfg["run"]["seed"]).spawn(N_CPI)
+    for k, (t_start, h) in enumerate(recorded_simulate):
+        np.testing.assert_array_equal(h, stubs.simulate(small_cfg, children[k], t_start))
+
+
+def test_run_shorter_than_one_cpi_raises(small_cfg):
+    cfg = {**small_cfg, "scenario": {**small_cfg["scenario"], "duration_s": 0.31}}
+    with pytest.raises(ValueError, match="duration_s"):
+        run(cfg)
+
+
 def test_run_same_seed_gives_identical_result(small_cfg):
     assert run(small_cfg) == run(small_cfg)
 
