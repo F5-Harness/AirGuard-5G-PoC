@@ -10,6 +10,7 @@ môi trường ``AIRGUARD_CONFIG_DIR`` để dùng thư mục khác.
 from __future__ import annotations
 
 import copy
+import math
 import os
 from pathlib import Path
 from typing import Any
@@ -54,6 +55,32 @@ def list_scenarios(config_dir: str | Path | None = None) -> list[str]:
     """Tên các kịch bản có trong ``<config_dir>/scenarios/``, đã sắp xếp."""
     scenario_dir = resolve_config_dir(config_dir) / "scenarios"
     return sorted(p.stem for p in scenario_dir.glob("*.yaml"))
+
+
+def cpi_duration_s(cfg: dict[str, Any]) -> float:
+    """Độ dài một CPI (s) = ``channel.srs_per_cpi * channel.srs_period_s``.
+
+    ``run.cpi_ms`` ghi lại cùng giá trị này (dùng làm hạn thời gian xử lý mỗi CPI);
+    hai nơi lệch nhau quá 1 µs thì báo ``ValueError`` thay vì chọn ngầm một bên.
+    """
+    ch = cfg["channel"]
+    duration_s = ch["srs_per_cpi"] * ch["srs_period_s"]
+    declared_s = cfg["run"]["cpi_ms"] / 1000.0
+    if not math.isclose(duration_s, declared_s, rel_tol=0.0, abs_tol=1e-6):
+        raise ValueError(
+            f"run.cpi_ms = {cfg['run']['cpi_ms']} ms lệch với channel.srs_per_cpi × "
+            f"channel.srs_period_s = {duration_s * 1000:g} ms"
+        )
+    return duration_s
+
+
+def num_cpis(cfg: dict[str, Any]) -> int:
+    """Số CPI trọn vẹn trong ``scenario.duration_s``; CPI dở dang ở cuối bị bỏ."""
+    duration_s = cfg["scenario"]["duration_s"]
+    if duration_s <= 0:
+        raise ValueError(f"scenario.duration_s phải > 0, nhận {duration_s!r}")
+    # Cộng 1e-9 để 0.64 / 0.32 không ra 1.9999999 vì sai số dấu phẩy động.
+    return math.floor(duration_s / cpi_duration_s(cfg) + 1e-9)
 
 
 def load_scenario(name: str, config_dir: str | Path | None = None) -> dict[str, Any]:
