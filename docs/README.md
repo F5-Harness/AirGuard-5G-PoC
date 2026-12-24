@@ -12,6 +12,7 @@ Cần biết gì thì mở file nào. Mỗi chủ đề một file nguồn: sử
 | Bộ skill, agent và cấu hình Claude Code của nhóm | [.claude/README.md](../.claude/README.md) |
 | Dữ liệu GeoJSON vùng cấm | [data/geo/README.md](../data/geo/README.md) |
 | Ai phụ trách mô-đun nào | [.github/CODEOWNERS](../.github/CODEOWNERS) |
+| ADR 0001: chọn số tone SRS K = 1632 (TS 38.211) | [adr/0001-srs-tones.md](adr/0001-srs-tones.md) |
 
 Thư mục dùng khi có nội dung:
 
