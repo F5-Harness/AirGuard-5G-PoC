@@ -8,7 +8,7 @@ afterEach(cleanup)
 test.each([
   ['watch', 'Theo dõi', 'lucide-circle'],
   ['warning', 'Cảnh báo', 'lucide-diamond'],
-  ['danger', 'Nguy hiểm', 'lucide-triangle'],
+  ['danger', 'Khẩn', 'lucide-triangle'],
 ] as const)('mức %s hiện đủ chữ, icon và màu riêng', (level, label, iconClass) => {
   const { container } = render(<AlertBadge level={level} />)
   const badge = container.firstElementChild!

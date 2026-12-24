@@ -50,10 +50,10 @@ const openAtEnd = async () => {
 
 const row = (id: string) => screen.getByRole('button', { name: id }).closest('tr')!
 
-test('banner nêu số UAV nguy hiểm và tự chọn mục tiêu ưu tiên', async () => {
+test('banner nêu số UAV khẩn và tự chọn mục tiêu ưu tiên', async () => {
   await openAtEnd()
   const banner = screen.getByRole('status')
-  expect(banner.textContent).toContain('3 UAV nguy hiểm')
+  expect(banner.textContent).toContain('3 UAV khẩn')
   expect(banner.textContent).toContain('Ưu tiên: UAV-01 đã vào vùng cấm · còn 2 mục tiêu khác')
   expect(screen.getByRole('heading', { name: 'UAV-01 đang chọn' })).toBeDefined()
   expect(row('UAV-30').textContent).toContain('Mất tín hiệu')
@@ -102,9 +102,9 @@ test('Báo giả không đổi mức, chỉ bỏ khỏi mục ưu tiên, và ho�
   await openAtEnd()
   fireEvent.click(screen.getByRole('button', { name: 'Báo giả' }))
   expect(row('UAV-01').textContent).toContain('Báo giả')
-  expect(row('UAV-01').textContent).toContain('Nguy hiểm')
+  expect(row('UAV-01').textContent).toContain('Khẩn')
   const banner = screen.getByRole('status')
-  expect(banner.textContent).toContain('3 UAV nguy hiểm')
+  expect(banner.textContent).toContain('3 UAV khẩn')
   expect(banner.textContent).toContain('Ưu tiên: UAV-02')
   fireEvent.click(screen.getByRole('button', { name: 'Bỏ báo giả' }))
   expect(row('UAV-01').textContent).toContain('Chưa xác nhận')

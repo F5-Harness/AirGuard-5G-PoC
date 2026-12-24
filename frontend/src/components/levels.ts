@@ -14,7 +14,7 @@ export const LEVEL_INFO: Record<
     colors: 'bg-warning-soft text-warning-ink',
   },
   danger: {
-    label: 'Nguy hiểm',
+    label: 'Khẩn',
     Icon: Triangle,
     symbol: '▲',
     colors: 'bg-danger-soft text-danger-ink',
