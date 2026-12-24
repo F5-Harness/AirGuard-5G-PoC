@@ -86,13 +86,83 @@ def test_first_khan_alert_near_theoretical_zone_entry(mock_cfg, mock_run):
     assert abs(first_khan - entry_s) <= 3.0
 
 
-def test_detections_follow_bistatic_geometry(mock_cfg, mock_run):
-    dets = [d for d in mock_run["detections"] if d["cpi"] == 10 and d["ue_id"] == 1]
-    t_s = 11 * 0.32
-    measured = sorted(d["r_bi"] for d in dets)
-    expected = sorted(_true_r_bi(mock_cfg, p, t_s, 1) for p in range(2))
-    # Nhiễu r_bi 3 m; atol 15 m = 5 lần độ lệch chuẩn.
-    np.testing.assert_allclose(measured, expected, atol=15.0)
+def _expected_detection(cfg, target_id, t_s, ue_id, dt=1e-3):
+    """``(r_bi, rdot_bi, theta)`` đúng, tính độc lập với mock.py.
+
+    ``rdot_bi`` lấy bằng sai phân trung tâm của ``r_bi``; ``theta`` theo quy ước của
+    ``Detection``: sin θ = (p − gNB)·trục / (|p − gNB|·|trục|).
+    """
+    r = _true_r_bi(cfg, target_id, t_s, ue_id)
+    r_next = _true_r_bi(cfg, target_id, t_s + dt, ue_id)
+    r_prev = _true_r_bi(cfg, target_id, t_s - dt, ue_id)
+    tg = cfg["scenario"]["targets"][target_id]
+    offset = (
+        np.asarray(tg["start_m"]) + t_s * np.asarray(tg["velocity_mps"]) - cfg["channel"]["gnb_m"]
+    )
+    axis = np.asarray(cfg["channel"]["antenna_axis"])
+    theta = np.arcsin(offset @ axis / (np.linalg.norm(offset) * np.linalg.norm(axis)))
+    return r, (r_next - r_prev) / (2 * dt), theta
+
+
+def test_detections_match_independent_geometry_at_mid_cpi(mock_cfg, mock_run):
+    n_targets = len(mock_cfg["scenario"]["targets"])
+    errors = {}
+    for d in mock_run["detections"]:
+        t_mid = (d["cpi"] + 0.5) * 0.32
+        candidates = [
+            (p, *_expected_detection(mock_cfg, p, t_mid, d["ue_id"])) for p in range(n_targets)
+        ]
+        # Ghép với mục tiêu có r_bi gần nhất: hai mục tiêu luôn cách nhau > 180 m, nhiễu chỉ 3 m.
+        p, r, rdot, theta = min(candidates, key=lambda e: abs(e[1] - d["r_bi"]))
+        errors.setdefault((p, d["ue_id"]), []).append(
+            (d["r_bi"] - r, d["rdot_bi"] - rdot, d["theta"] - theta)
+        )
+    sigma = np.array([3.0, 0.3, 0.01])  # mock.noise: r_bi (m), rdot_bi (m/s), theta (rad)
+    assert len(errors) == n_targets * len(mock_cfg["channel"]["ues_m"])
+    for err in map(np.array, errors.values()):
+        # Từng phát hiện: trong 5 lần độ lệch chuẩn.
+        np.testing.assert_array_less(np.abs(err).max(axis=0), 5 * sigma)
+        # Trung bình mỗi cặp (mục tiêu, UE): trong 5σ/√n. Bắt lệch thời điểm tham chiếu:
+        # đo ở cuối CPI thay vì giữa CPI làm r_bi của mục tiêu 0 lệch khoảng −2,4 m, ngưỡng 1,1 m.
+        np.testing.assert_array_less(np.abs(err.mean(axis=0)), 5 * sigma / np.sqrt(len(err)))
+
+
+def test_detection_power_is_target_power_plus_noise(mock_cfg, mock_run):
+    power = np.array([d["power_db"] for d in mock_run["detections"]])
+    # Nhiễu power_db 1 dB: ±5 dB = 5 lần độ lệch chuẩn.
+    np.testing.assert_allclose(power, mock_cfg["mock"]["target_power_db"], atol=5.0)
+
+
+def test_tracks_follow_truth_within_noise(mock_run):
+    truth = {(r["cpi"], r["target_id"]): r for r in mock_run["truth"]}
+    pos_err, vel_err = [], []
+    for tr in mock_run["tracks"]:
+        ref = truth[(tr["cpi"], tr["track_id"])]
+        pos_err.append([tr[k] - ref[k] for k in ("x", "y", "z")])
+        vel_err.append([tr[k] - ref[k] for k in ("vx", "vy", "vz")])
+    # 5 lần độ lệch chuẩn: vị trí 5 m → 25 m; vận tốc 0,5 m/s → 2,5 m/s.
+    assert np.abs(pos_err).max() <= 25.0
+    assert np.abs(vel_err).max() <= 2.5
+
+
+def test_alerts_equal_levels_recomputed_from_tracks_json_and_meta(mock_run):
+    meta = mock_run["meta"]
+    # Vùng mock là chữ nhật song song trục ENU: biên lấy từ min/max của đa giác.
+    (e0, n0), (e1, n1) = (
+        np.min(meta["zones"][0]["polygon_m"], 0),
+        np.max(meta["zones"][0]["polygon_m"], 0),
+    )
+    expected = {}
+    for tr in mock_run["tracks"]:
+        dx = max(e0 - tr["x"], tr["x"] - e1, 0.0)
+        dy = max(n0 - tr["y"], tr["y"] - n1, 0.0)
+        d = float(np.hypot(dx, dy))
+        level = "khan" if d == 0.0 else "canh_bao" if d <= meta["warn_distance_m"] else "theo_doi"
+        expected[(tr["cpi"], tr["track_id"])] = level
+    got = {
+        (round(a["t"] / meta["cpi_s"]) - 1, a["track_id"]): a["level"] for a in mock_run["alerts"]
+    }
+    assert got == expected
 
 
 def test_rd_maps_have_axes_matching_power_shape(mock_run):
@@ -102,6 +172,23 @@ def test_rd_maps_have_axes_matching_power_shape(mock_run):
             assert power.shape == (len(m["doppler_hz"]), len(m["range_m"])) == (128, 250)
             # prf = 1 / 2,5 ms = 400 Hz, 128 ô: từ −200 Hz, bước 3,125 Hz.
             np.testing.assert_allclose(m["doppler_hz"][:2], [-200.0, -196.875])
+            # Bản đồ đo trên cả CPI: thời điểm tham chiếu là giữa CPI (làm tròn 4 chữ số).
+            np.testing.assert_allclose(m["t"], (m["cpi"] + 0.5) * 0.32, atol=1e-4)
+
+
+@pytest.mark.parametrize(
+    "rd_override",
+    [
+        {"range_bin_m": 0.0},
+        {"range_bin_m": 3000.0},
+        {"range_bin_m": 7.0},  # 2000 / 7 không nguyên
+        {"peak_width_bins": 0.0},
+    ],
+)
+def test_invalid_rd_settings_raise(mock_cfg, rd_override):
+    cfg = deep_merge(mock_cfg, {"mock": {"rd": rd_override}})
+    with pytest.raises(ValueError, match=r"mock\.rd"):
+        build_mock_run(cfg, SEED)
 
 
 def test_rd_svd_peaks_sit_at_true_range_and_doppler(mock_cfg, mock_run):

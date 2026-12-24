@@ -8,11 +8,13 @@ Tham số nằm trong ``config/mock.yaml`` (gộp đè lên ``base.yaml``). Mọ
 
 Mô hình giả lập:
 
-* Mỗi mục tiêu bay thẳng đều; trạng thái lấy tại cuối mỗi CPI, ``t = (cpi + 1) * cpi_s``.
+* Mỗi mục tiêu bay thẳng đều. Truth, track, alert lấy tại cuối CPI, ``(cpi + 1) * cpi_s``;
+  detection và bản đồ RD đo trên cả CPI nên lấy tại giữa CPI, ``(cpi + 0.5) * cpi_s``.
 * Đo giả = giá trị hình học đúng + nhiễu Gauss (độ lệch chuẩn trong ``mock.noise``).
-* Mức cảnh báo theo khoảng cách từ vị trí track tới vùng cấm hình chữ nhật.
-* Bản đồ Range-Doppler: nền nhiễu mũ trung bình 1 (0 dB) cộng đỉnh Gauss rộng 1 ô tại
-  ``(r_bi, f_D)`` của từng mục tiêu; ``rd_raw`` có thêm đường thẳng và vệt phản xạ tĩnh ở
+* Mức cảnh báo theo khoảng cách từ vị trí track (đúng các dòng của ``tracks``, đã làm
+  tròn) tới vùng cấm hình chữ nhật, nên ``alerts`` luôn khớp ``tracks``.
+* Bản đồ Range-Doppler: nền nhiễu mũ trung bình 1 (0 dB) cộng đỉnh Gauss có độ lệch
+  chuẩn ``mock.rd.peak_width_bins`` ô tại ``(r_bi, f_D)`` của từng mục tiêu; ``rd_raw`` có thêm đường thẳng và vệt phản xạ tĩnh ở
   Doppler 0, ``rd_svd`` thì không (coi như SVD đã khử).
 """
 
@@ -20,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -131,8 +134,13 @@ def rd_axes(cfg: dict[str, Any]) -> tuple[NDArray[np.float64], NDArray[np.float6
     Trục Doppler theo thứ tự sau ``fftshift``: ``(m - M//2) * prf / M``, ``m = 0..M-1``.
     """
     rd = cfg["mock"]["rd"]
-    n_range = round(rd["range_max_m"] / rd["range_bin_m"])
-    range_m = np.arange(n_range) * rd["range_bin_m"]
+    bin_m, max_m = rd["range_bin_m"], rd["range_max_m"]
+    if not 0 < bin_m < max_m:
+        raise ValueError(f"mock.rd cần 0 < range_bin_m < range_max_m, nhận {bin_m}, {max_m}")
+    n_range = max_m / bin_m
+    if not math.isclose(n_range, round(n_range), rel_tol=0.0, abs_tol=1e-9):
+        raise ValueError(f"mock.rd.range_max_m phải là bội của range_bin_m, nhận {max_m} / {bin_m}")
+    range_m = np.arange(round(n_range)) * bin_m
     n_doppler = cfg["channel"]["srs_per_cpi"]
     prf_hz = 1.0 / cfg["channel"]["srs_period_s"]
     doppler_hz = (np.arange(n_doppler) - n_doppler // 2) * prf_hz / n_doppler
@@ -145,16 +153,19 @@ def _peaks(
     r0_m: NDArray[np.float64],
     f0_hz: NDArray[np.float64],
     peak_db: NDArray[np.float64],
+    width_bins: float,
 ) -> NDArray[np.float64]:
-    """Tổng các đỉnh Gauss rộng 1 ô (công suất tuyến tính), shape ``(M, R)``.
+    """Tổng các đỉnh Gauss (công suất tuyến tính), shape ``(M, R)``.
 
-    ``r0_m``, ``f0_hz``, ``peak_db`` shape ``(P,)``; khoảng cách Doppler tính vòng theo prf.
+    ``r0_m``, ``f0_hz``, ``peak_db`` shape ``(P,)``; ``width_bins`` là độ lệch chuẩn của đỉnh
+    tính bằng số ô ở cả hai chiều. Khoảng cách Doppler tính vòng theo prf.
     """
     range_bin_m = range_m[1] - range_m[0]
     prf_hz = (doppler_hz[1] - doppler_hz[0]) * len(doppler_hz)
     dr = (range_m[np.newaxis, :] - r0_m[:, np.newaxis]) / range_bin_m
     df = wrap_doppler_hz(doppler_hz[np.newaxis, :] - f0_hz[:, np.newaxis], prf_hz)
     df = df / (prf_hz / len(doppler_hz))
+    dr, df = dr / width_bins, df / width_bins
     amp = 10.0 ** (peak_db / 10.0)
     return np.einsum("p,pm,pr->mr", amp, np.exp(-0.5 * df**2), np.exp(-0.5 * dr**2))
 
@@ -183,13 +194,14 @@ def build_mock_run(cfg: dict[str, Any], seed: int) -> dict[str, Any]:
     noise = mk["noise"]
     cpi_s = cpi_duration_s(cfg)
     n_cpi = num_cpis(cfg)
-    t = (np.arange(n_cpi) + 1) * cpi_s
+    t = (np.arange(n_cpi) + 1) * cpi_s  # cuối CPI: truth, track, alert
+    t_mid = (np.arange(n_cpi) + 0.5) * cpi_s  # giữa CPI: detection, bản đồ RD
 
     ues = np.asarray(ch["ues_m"], dtype=float)
     gnb = np.asarray(ch["gnb_m"], dtype=float)
     axis = np.asarray(ch["antenna_axis"], dtype=float)
     pos, vel = target_states(cfg, t)
-    r_bi, rdot_bi, theta = bistatic_measurements(pos, vel, ues, gnb, axis)
+    r_bi, rdot_bi, theta = bistatic_measurements(*target_states(cfg, t_mid), ues, gnb, axis)
     n_t, n_p, n_u = r_bi.shape
 
     truth = [
@@ -224,21 +236,24 @@ def build_mock_run(cfg: dict[str, Any], seed: int) -> dict[str, Any]:
         for i in range(n_t)
         for p in range(n_p)
     ]
+    track_rows = [_round_row(asdict(tr)) for tr in tracks]
 
-    levels = alert_levels(zone_distance_m(est_pos[..., :2], mk["zone"]), mk["warn_distance_m"])
+    # Tính mức từ đúng các dòng sẽ ghi vào tracks.json để hai tệp không thể lệch nhau.
+    track_xy = np.array([[r["x"], r["y"]] for r in track_rows]).reshape(n_t, n_p, 2)
+    levels = alert_levels(zone_distance_m(track_xy, mk["zone"]), mk["warn_distance_m"])
     alerts = [
         Alert(t=float(t[i]), track_id=p, level=str(levels[i, p]))
         for i in range(n_t)
         for p in range(n_p)
     ]
 
-    rd_raw, rd_svd = _rd_maps(cfg, rng, r_bi, rdot_bi, ues, gnb, n_cpi, t)
+    rd_raw, rd_svd = _rd_maps(cfg, rng, r_bi, rdot_bi, ues, gnb, n_cpi, t_mid)
 
     return {
         "meta": _meta(cfg, seed, cpi_s, n_cpi),
         "truth": truth,
         "detections": [_round_row(asdict(d)) for d in detections],
-        "tracks": [_round_row(asdict(tr)) for tr in tracks],
+        "tracks": track_rows,
         "alerts": [_round_row(asdict(a)) for a in alerts],
         "rd_raw": rd_raw,
         "rd_svd": rd_svd,
@@ -253,10 +268,16 @@ def _rd_maps(
     ues: NDArray[np.float64],
     gnb: NDArray[np.float64],
     n_cpi: int,
-    t: NDArray[np.float64],
+    t_mid: NDArray[np.float64],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Bản đồ Range-Doppler mẫu cho từng CPI trong ``mock.rd.cpis`` và từng UE."""
+    """Bản đồ Range-Doppler mẫu cho từng CPI trong ``mock.rd.cpis`` và từng UE.
+
+    ``r_bi``, ``rdot_bi`` shape ``(T, P, U)`` lấy tại giữa CPI ``t_mid`` (s), shape ``(T,)``.
+    """
     rd = cfg["mock"]["rd"]
+    width = rd["peak_width_bins"]
+    if width <= 0:
+        raise ValueError(f"mock.rd.peak_width_bins phải > 0, nhận {width!r}")
     cpis = list(rd["cpis"])
     bad = [k for k in cpis if not 0 <= k < n_cpi]
     if bad:
@@ -271,7 +292,7 @@ def _rd_maps(
 
     ridge_db = rd["clutter_db"]
     ridge = 10.0 ** (ridge_db / 10.0) * np.exp(
-        -0.5 * (doppler_hz / (prf_hz / len(doppler_hz))) ** 2
+        -0.5 * (doppler_hz / (width * prf_hz / len(doppler_hz))) ** 2
     )
 
     raw_maps, svd_maps = [], []
@@ -279,13 +300,13 @@ def _rd_maps(
         f_d = wrap_doppler_hz(-rdot_bi[k] / wavelength_m, prf_hz)  # (P, U)
         for u in range(len(ues)):
             noise = rng.exponential(1.0, (len(doppler_hz), len(range_m)))
-            targets = _peaks(range_m, doppler_hz, r_bi[k, :, u], f_d[:, u], target_db)
+            targets = _peaks(range_m, doppler_hz, r_bi[k, :, u], f_d[:, u], target_db, width)
             direct = _peaks(
-                range_m, doppler_hz, baseline_m[u : u + 1], zero, np.array([rd["direct_db"]])
+                range_m, doppler_hz, baseline_m[u : u + 1], zero, np.array([rd["direct_db"]]), width
             )
             svd = noise + targets
             raw = svd + direct + ridge[:, np.newaxis]
-            header = {"cpi": k, "t": round(float(t[k]), FLOAT_DIGITS), "ue_id": u}
+            header = {"cpi": k, "t": round(float(t_mid[k]), FLOAT_DIGITS), "ue_id": u}
             axes = {
                 "range_m": np.round(range_m, FLOAT_DIGITS).tolist(),
                 "doppler_hz": np.round(doppler_hz, FLOAT_DIGITS).tolist(),

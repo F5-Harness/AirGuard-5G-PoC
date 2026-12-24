@@ -40,10 +40,11 @@ mock:
     rdot_bi_mps: 0.3
     theta_rad: 0.01
     power_db: 1.0
-  target_power_db: 15.0             # đỉnh mục tiêu so với nền nhiễu 0 dB
+  target_power_db: 15.0             # đỉnh mục tiêu (dB) so với nền nhiễu trung bình của bản đồ RD (0 dB)
   rd:                               # bản đồ Range-Doppler mẫu
     cpis: [0, 93, 186]              # CPI được xuất bản đồ; phải < số CPI của lần chạy
     range_bin_m: 8.0
-    range_max_m: 2000.0
+    range_max_m: 2000.0             # phải là bội của range_bin_m
+    peak_width_bins: 1.0            # độ lệch chuẩn của đỉnh Gauss, tính bằng ô, ở cả hai chiều
     direct_db: 45.0                 # đường thẳng UE → gNB tại Doppler 0, chỉ có trong rd_raw
     clutter_db: 25.0                # vệt phản xạ tĩnh dọc Doppler 0, chỉ có trong rd_raw
