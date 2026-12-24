@@ -1,4 +1,4 @@
-"""Giao diện Streamlit của AirGuard (phụ trách: @pd-phuc).
+"""Giao diện Streamlit của AirGuard (phụ trách: @NgoHoangThaiDuong).
 
 Chạy từ thư mục gốc của repo: ``make app``.
 """

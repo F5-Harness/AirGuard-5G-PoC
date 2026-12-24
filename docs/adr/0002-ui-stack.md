@@ -6,7 +6,7 @@
 
 ## Context and Problem Statement
 
-Giao diện AirGuard có ba màn: Giám sát, Phân tích tín hiệu, Phát lại. Màn Giám sát đặt bản đồ toàn màn hình, các bảng nổi phía trên, tới vài chục mục tiêu di chuyển và phải nhận ra cảnh báo ngay. `app/streamlit_app.py` hiện chỉ là khung hiển thị cấu hình kịch bản.
+Giao diện AirGuard có ba màn: Giám sát, Phân tích tín hiệu, Phát lại. Màn Giám sát đặt bản đồ toàn màn hình, các bảng nổi phía trên cho 1–3 mục tiêu UAV di chuyển (theo Đề cương mục 6.1), cần phát lại mượt từng CPI và phải nhận ra cảnh báo ngay. `app/streamlit_app.py` hiện chỉ là khung hiển thị cấu hình kịch bản.
 
 Dùng Streamlit tùy biến hay viết front-end riêng?
 
@@ -45,6 +45,13 @@ Phạm vi quyết định:
 * Mức cảnh báo, khoảng cách tới vùng cấm, ngưỡng và vùng cấm do Python và `config/` quyết định; front-end chỉ hiển thị.
 * `app/` (Streamlit) được giữ nguyên, chưa xóa.
 
+### Điều kiện khi chấp nhận (Tech Lead, 24/12)
+
+1. Hợp đồng dữ liệu do `io` giữ: tệp, cột, đơn vị theo `docs/data-contract.md`; Zod schema bám đúng tài liệu này. Đổi cột thì sửa `types.py`, tài liệu và `schema_version` trong cùng một PR.
+2. CI cho `frontend/` (lint, test, build) do DevOps thêm (#57); trước đó PR chạm `frontend/` ghi kết quả chạy tay vào mô tả PR.
+3. Triển khai dự phòng (#7) dùng GitHub Pages thay Streamlit Community Cloud: front-end chỉ là file tĩnh cộng JSON tính sẵn.
+4. Mốc cắt 27/12: cuối ngày 27/12 mà màn Giám sát chưa chạy được trên mock run (#56) thì quay về (a) Streamlit cho bản nộp; `app/` giữ nguyên tới lúc đó.
+
 ### Positive Consequences
 
 * Dựng được giao diện theo wireframe.
@@ -56,11 +63,11 @@ Phạm vi quyết định:
 * Repo có hai giao diện và hai bộ công cụ (uv và npm) cho tới khi quyết định bỏ `app/`.
 * CI chưa kiểm tra `frontend/`. Cần thêm job (DevOps); trước đó, kết quả lint, test, build chạy tay phải ghi vào PR.
 * Python ghi thẳng JSON theo `docs/data-contract.md` (#17); Parquet chỉ dùng để lưu lần chạy ở #26, sau đó xuất JSON theo cùng hợp đồng.
-* Dữ liệu là bản ghi sẵn, không phải trực tiếp.
+* Dữ liệu là bản ghi sẵn từ Python, không có chế độ chạy lại mô phỏng trực tiếp tham số mới trên trình duyệt.
 * `make app` vẫn chạy Streamlit. Tiêu chí của #29 (`make app` hiển thị mock run) cần sửa `Makefile` hoặc sửa tiêu chí.
 * Việc `.streamlit/config.toml` trong #27 được thay bằng token trong `frontend/`.
 
 ## Việc còn mở (DevOps)
 
-* Triển khai dự phòng: `CONTRIBUTING.md` và #7 đang ghi Streamlit Cloud. Trước mắt demo chạy trên máy.
+* Triển khai dự phòng: đổi #7 và `CONTRIBUTING.md` sang GitHub Pages (DevOps) cho khớp điều kiện 3; lưu ý tại Kickoff 22/12 (Discussion #44 Slide 14) nhóm đã cắt yêu cầu triển khai cloud mặc định, trước mắt demo chạy cục bộ trên máy.
 * CODEOWNERS cho `frontend/`, job CI, lệnh `make`.
