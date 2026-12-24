@@ -1,0 +1,73 @@
+"""Pipeline nối 4 hàm khung: chạy hết, đúng kiểu, đúng shape, tái hiện được theo seed."""
+
+import numpy as np
+import pytest
+
+from airguard import stubs
+from airguard.pipeline import RunResult, run
+from airguard.types import ALERT_LEVELS, Alert, Detection, Track
+
+N_UE, N_ANT, N_TONE, N_SRS = 2, 2, 16, 8  # khớp SMALL_RUN_OVERRIDES trong conftest
+N_CPI = 3
+
+
+def test_simulate_stub_shape_and_dtype_follow_config(small_cfg):
+    h = stubs.simulate(small_cfg, np.random.default_rng(7))
+    assert h.shape == (N_UE, N_ANT, N_TONE, N_SRS)
+    assert np.iscomplexobj(h)
+
+
+def test_simulate_stub_noise_has_unit_power(small_cfg):
+    h = stubs.simulate(small_cfg, np.random.default_rng(7))
+    # Nhiễu CN(0, 1): E|h|² = 1. Với 512 mẫu, độ lệch chuẩn của trung bình là 1/√512 ≈ 0.044;
+    # atol 0.2 ≈ 4.5 lần độ lệch chuẩn.
+    np.testing.assert_allclose(np.mean(np.abs(h) ** 2), 1.0, atol=0.2)
+
+
+def test_detect_stub_rejects_h_without_four_axes(small_cfg):
+    with pytest.raises(ValueError, match=r"\(U, N, K, M\)"):
+        stubs.detect(np.zeros((2, 16, 8), dtype=complex), small_cfg, cpi=0)
+
+
+def test_run_returns_contract_types_for_every_step(small_cfg):
+    result = run(small_cfg)
+
+    assert isinstance(result, RunResult)
+    assert result.scenario_id == "S1"
+    assert result.seed == small_cfg["run"]["seed"]
+    assert result.n_cpi == N_CPI
+    assert all(isinstance(d, Detection) for d in result.detections)
+    assert all(isinstance(t, Track) for t in result.tracks)
+    assert all(isinstance(a, Alert) for a in result.alerts)
+
+
+def test_run_produces_one_detection_per_ue_per_cpi(small_cfg):
+    result = run(small_cfg)
+
+    pairs = [(d.cpi, d.ue_id) for d in result.detections]
+    assert pairs == [(c, u) for c in range(N_CPI) for u in range(N_UE)]
+    # Stub detect lấy công suất trung bình của nhiễu CN(0, 1) trên 256 mẫu mỗi UE:
+    # độ lệch chuẩn ≈ 1/√256 = 0.0625 (≈ 0.27 dB); atol 1.2 dB ≈ 4.5 lần.
+    np.testing.assert_allclose([d.power_db for d in result.detections], 0.0, atol=1.2)
+
+
+def test_run_alerts_follow_tracks_at_end_of_each_cpi(small_cfg):
+    result = run(small_cfg)
+
+    assert [t.cpi for t in result.tracks] == list(range(N_CPI))
+    assert all(a.level in ALERT_LEVELS for a in result.alerts)
+    # Alert.t là cuối CPI: (cpi + 1) × 0.32 s; chỉ có sai số làm tròn.
+    np.testing.assert_allclose(
+        [a.t for a in result.alerts], [(c + 1) * 0.32 for c in range(N_CPI)], atol=1e-12
+    )
+
+
+def test_run_same_seed_gives_identical_result(small_cfg):
+    assert run(small_cfg) == run(small_cfg)
+
+
+def test_run_different_rng_changes_detections(small_cfg):
+    a = run(small_cfg, rng=np.random.default_rng(1))
+    b = run(small_cfg, rng=np.random.default_rng(2))
+    assert a.seed is None
+    assert a.detections != b.detections
