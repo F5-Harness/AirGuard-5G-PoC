@@ -1,6 +1,6 @@
-"""Xử lý tín hiệu: SVD, bản đồ Range-Doppler, phát hiện CFAR.
+"""Signal processing: SVD clutter removal, 2D Range-Doppler, and CFAR detection.
 
-Phụ trách: @PasserineVKK.
+Owner: @PasserineVKK.
 """
 
 from airguard.dsp.range_doppler import (

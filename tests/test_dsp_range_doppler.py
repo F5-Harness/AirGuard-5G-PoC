@@ -1,4 +1,4 @@
-"""Kiểm thử giải tích, bất biến và hiệu năng cho ``airguard.dsp.range_doppler`` (#25)."""
+"""Analytical, invariant, and performance tests for ``airguard.dsp.range_doppler`` (#25)."""
 
 from __future__ import annotations
 
@@ -56,12 +56,12 @@ def _synthetic_echo(
     srs_period_s: float,
     amplitude: complex = 1.0 + 0.0j,
 ) -> np.ndarray:
-    """Tạo tín hiệu tổng hợp ``A · exp(-j2π k Δf (R/c)) · exp(+j2π f_D m T_SRS)``."""
+    """Generate synthetic OFDM channel echo ``A * exp(-j2pi k Delta_f (R/c)) * exp(+j2pi f_D m T_SRS)``."""
     k = np.arange(num_tones, dtype=np.float64)[:, np.newaxis]
     m = np.arange(num_srs, dtype=np.float64)[np.newaxis, :]
-    # Công thức mô hình kênh OFDM miền tần số: H[k, m] = A · exp(-j2π k Δf τ) · exp(+j2π f_D m T_SRS).
-    # Nguồn: Sturm & Wiesbeck (2011), doi:10.1109/JPROC.2011.2131110, Eq. (17)–(22);
-    #        Zhang et al. (2021), doi:10.1109/JSTSP.2021.3113120, Eq. (2).
+    # Frequency-domain OFDM channel model: H[k, m] = A * exp(-j2pi k Delta_f tau) * exp(+j2pi f_D m T_SRS).
+    # Ref: Sturm & Wiesbeck (2011), doi:10.1109/JPROC.2011.2131110, Eq. (17)-(22);
+    #      Zhang et al. (2021), doi:10.1109/JSTSP.2021.3113120, Eq. (2).
     tau_s = range_m / c
     return (
         amplitude
@@ -82,7 +82,7 @@ def test_axes_properties_match_theory():
     assert doppler_hz.shape == (n_doppler,)
     assert range_m[0] == 0.0
     assert np.all(np.diff(range_m) > 0)
-    # Bước lưới quãng đường là c / (N_range * Δf_SRS), sai số chỉ do dấu phẩy động
+    # Range bin spacing equals c / (N_range * Delta_f_SRS) up to floating-point roundoff
     np.testing.assert_allclose(
         np.diff(range_m), c / (n_range * tone_spacing_hz), rtol=1e-12, atol=0.0
     )
@@ -131,7 +131,7 @@ def test_range_doppler_peak_matches_synthetic_target(window, range_m_true, doppl
     range_bin_m = rd.range_m[1] - rd.range_m[0]
     doppler_bin_hz = rd.doppler_hz[1] - rd.doppler_hz[0]
 
-    # Sai số định đỉnh ≤ 1 bước lưới lượng tử hóa FFT
+    # Peak localization error bounded by 1 FFT grid bin
     assert abs(rd.range_m[r_idx] - range_m_true) <= range_bin_m
     assert abs(rd.doppler_hz[d_idx] - doppler_hz_true) <= doppler_bin_hz
 
@@ -159,7 +159,7 @@ def test_range_doppler_on_grid_peak_is_exact():
 
 
 def test_range_doppler_sign_matches_closing_and_receding_uav():
-    """Mục tiêu tiến gần (rdot_bi < 0) cho Doppler dương; đi xa (rdot_bi > 0) cho Doppler âm."""
+    """Closing target (rdot_bi < 0) yields positive Doppler; receding (rdot_bi > 0) yields negative."""
     cfg = _make_cfg(
         num_tones=512, srs_per_cpi=128, window="hann", range_fft_size=2048, doppler_fft_size=128
     )
@@ -171,7 +171,7 @@ def test_range_doppler_sign_matches_closing_and_receding_uav():
 
     for rdot_bi_mps in (-10.0, 10.0):
         r_t_m = 1000.0 + rdot_bi_mps * t_s
-        # Pha đầy đủ giống simulate.py: exp(-j2π (f_c + k Δf) R(t) / c)
+        # Exact carrier + tone phase matching channel.simulate: exp(-j2pi (f_c + k Delta_f) R(t) / c)
         h = np.exp(-2j * np.pi * (r_t_m - r_t_m[0, 0]) / wavelength_m) * np.exp(
             -2j * np.pi * k * ch["tone_spacing_hz"] * (r_t_m / c)
         )
@@ -181,7 +181,7 @@ def test_range_doppler_sign_matches_closing_and_receding_uav():
         expected_range_mid_m = 1000.0 + rdot_bi_mps * (ch["srs_per_cpi"] * ch["srs_period_s"] / 2)
 
         assert np.sign(rd.doppler_hz[d_idx]) == np.sign(expected_doppler_hz)
-        # Sai số lượng tử hóa ≤ 1 ô Doppler và ≤ 1 ô quãng đường
+        # Quantization error bounded by 1 Doppler bin and 1 range bin
         assert abs(rd.doppler_hz[d_idx] - expected_doppler_hz) <= (
             rd.doppler_hz[1] - rd.doppler_hz[0]
         )
@@ -216,7 +216,7 @@ def test_range_doppler_resolves_two_targets():
     r_bin_m = rd.range_m[1] - rd.range_m[0]
     d_bin_hz = rd.doppler_hz[1] - rd.doppler_hz[0]
 
-    # Tìm đỉnh trong hai nửa Doppler dương và âm tách biệt
+    # Locate peaks separately in positive and negative Doppler half-planes
     pos_mask = rd.doppler_hz > 0
     neg_mask = rd.doppler_hz < 0
     p1 = np.where(pos_mask[np.newaxis, :], rd.power, -1.0)
@@ -251,12 +251,12 @@ def test_range_doppler_preserves_parseval_energy(window, n_range):
     w_m = np.ones(num_srs) if window == "rect" else np.hanning(num_srs)
     expected_energy = float(np.sum(np.abs(h * w_k[:, None] * w_m[None, :]) ** 2))
 
-    # Sai số làm tròn dấu phẩy động của FFT trực chuẩn
+    # Unitary FFT preserves total energy up to double-precision roundoff
     np.testing.assert_allclose(np.sum(rd.power), expected_energy, rtol=1e-12, atol=0.0)
 
 
 def test_range_doppler_processing_gain_matches_braun_formula():
-    """Với cửa sổ chữ nhật và tín hiệu nằm đúng ô FFT, SNR đỉnh tăng đúng K * M lần."""
+    """With a rectangular window and an on-grid tone, peak SNR increases by K * M."""
     rng = np.random.default_rng(7)
     num_tones, num_srs = 256, 64
     cfg = _make_cfg(
@@ -286,12 +286,12 @@ def test_range_doppler_processing_gain_matches_braun_formula():
     rd_sig = range_doppler(signal, cfg)
     rd_noise = range_doppler(noise, cfg)
     snr_out_db = 10.0 * np.log10(rd_sig.power[40, 42] / float(np.mean(rd_noise.power)))
-    # Tăng ích xử lý periodogram G_P = K · M → SNR_out(dB) = SNR_in(dB) + 10·log10(K · M).
-    # Nguồn: Sturm & Wiesbeck (2011), doi:10.1109/JPROC.2011.2131110, Eq. (27);
-    #        Braun (2014), doi:10.5445/IR/1000038892, Eq. (3.37) & (3.41).
+    # Periodogram processing gain G_P = K * M -> SNR_out(dB) = SNR_in(dB) + 10*log10(K * M).
+    # Ref: Sturm & Wiesbeck (2011), doi:10.1109/JPROC.2011.2131110, Eq. (27);
+    #      Braun (2014), doi:10.5445/IR/1000038892, Eq. (3.37) & (3.41).
     expected_snr_out_db = snr_in_db + 10.0 * np.log10(num_tones * num_srs)
 
-    # Sai lệch hữu hạn mẫu của trung bình công suất nhiễu trên 256*64 = 16384 ô (< 0,2 dB)
+    # Finite-sample estimation error of mean noise power across 256 * 64 = 16384 cells (< 0.2 dB)
     np.testing.assert_allclose(snr_out_db, expected_snr_out_db, atol=0.2)
 
 
@@ -328,8 +328,8 @@ def test_range_doppler_combines_antennas_and_preserves_ue_axis():
     assert rd_per_ant.power.shape == (2, 4, 256, 32)
     assert spec_res.spectrum.shape == (2, 4, 256, 32)
 
-    # Tổng không kết hợp qua 4 anten khớp với 4 lần công suất của một anten đơn
-    # (atol theo tỉ lệ đỉnh để tránh sai số làm tròn ~1e-33 ở các ô công suất bằng 0)
+    # Non-coherent sum across 4 antennas equals 4x single-antenna power
+    # (peak-scaled atol prevents false failures on ~1e-33 floating-point roundoff at zero bins)
     rd_single = range_doppler(base_ue0, cfg)
     zero_bin_atol = 1e-12 * float(np.max(rd_single.power))
     np.testing.assert_allclose(
@@ -339,7 +339,7 @@ def test_range_doppler_combines_antennas_and_preserves_ue_axis():
         rd_combined.power, rd_per_ant.power.sum(axis=1), rtol=1e-12, atol=zero_bin_atol
     )
 
-    # Giữ nguyên lệch pha giữa các anten trong phổ phức (phục vụ AoA Sprint 2)
+    # Inter-antenna phase ramp is preserved in the complex spectrum (for Sprint 2 AoA estimation)
     r_idx, d_idx = np.unravel_index(np.argmax(rd_combined.power[0]), rd_combined.power[0].shape)
     ant_vec = spec_res.spectrum[0, :, r_idx, d_idx]
     phase_diff = np.angle(ant_vec[1:] * np.conj(ant_vec[:-1]))
@@ -365,14 +365,14 @@ def test_range_doppler_defaults_work_without_dsp_section():
 @pytest.mark.parametrize(
     ("kwargs", "exc", "match"),
     [
-        ({"h": np.zeros(16, dtype=np.complex128)}, ValueError, "2 chiều"),
-        ({"h": np.zeros((0, 16), dtype=np.complex128)}, ValueError, "khác 0"),
-        ({"h": np.full((8, 8), np.nan + 0j)}, ValueError, "NaN"),
+        ({"h": np.zeros(16, dtype=np.complex128)}, ValueError, "at least 2 dimensions"),
+        ({"h": np.zeros((0, 16), dtype=np.complex128)}, ValueError, "non-empty"),
+        ({"h": np.full((8, 8), np.nan + 0j)}, ValueError, "finite"),
         ({"n_range": 4}, ValueError, "range_fft_size"),
         ({"n_doppler": 4}, ValueError, "doppler_fft_size"),
-        ({"n_range": True}, TypeError, "số nguyên"),
-        ({"window": "hamming"}, ValueError, "Cửa sổ không hỗ trợ"),
-        ({"combine_antennas": True}, ValueError, "3 chiều"),
+        ({"n_range": True}, TypeError, "integer"),
+        ({"window": "hamming"}, ValueError, "Unsupported window"),
+        ({"combine_antennas": True}, ValueError, "at least 3 dimensions"),
     ],
 )
 def test_range_doppler_rejects_invalid_inputs(kwargs, exc, match):
@@ -390,7 +390,7 @@ def test_range_doppler_rejects_too_short_hann_window():
 
 @pytest.mark.perf
 def test_range_doppler_full_cpi_under_320ms():
-    """Đo hiệu năng trên một CPI đầy đủ (2 UE, 4 anten, 1632 tone, 128 SRS), N_r=4096."""
+    """Benchmark full CPI (2 UEs, 4 antennas, 1632 tones, 128 SRS) with N_r=4096."""
     rng = np.random.default_rng(7)
     cfg = _make_cfg(
         num_tones=1632,
@@ -403,7 +403,7 @@ def test_range_doppler_full_cpi_under_320ms():
         rng.standard_normal((2, 4, 1632, 128)) + 1j * rng.standard_normal((2, 4, 1632, 128))
     ) / np.sqrt(2)
 
-    # Chạy làm nóng một lượt rồi lấy trung vị 5 lượt
+    # Warm up once, then take median of 5 runs
     range_doppler(h, cfg, combine_antennas=True)
     times_ms = []
     for _ in range(5):
@@ -413,5 +413,5 @@ def test_range_doppler_full_cpi_under_320ms():
 
     median_ms = float(np.median(times_ms))
     assert rd.power.shape == (2, 4096, 128)
-    # Ngân sách toàn chuỗi là 320 ms/CPI; riêng Range-Doppler phải thấp hơn rõ rệt
-    assert median_ms < 320.0, f"Trung vị range_doppler = {median_ms:.1f} ms ≥ 320 ms"
+    # Full pipeline budget is 320 ms/CPI; Range-Doppler alone must stay well below it
+    assert median_ms < 320.0, f"Median range_doppler = {median_ms:.1f} ms >= 320 ms"
