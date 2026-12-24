@@ -33,21 +33,23 @@ def theory(cfg, t):
     return baseline, r1 + r2 - baseline, -range_rate * ch["carrier_hz"] / c
 
 
-@pytest.mark.parametrize("name", ["S1", "S1.1"])
+@pytest.mark.parametrize("name", ["S1"])
 @pytest.mark.parametrize("t_start", [0.0, 30.0, 59.0])
-def test_simulate_echo_peak_matches_excess_range_and_doppler(config_dir, name, t_start):
+def test_simulate_echo_peak_matches_bistatic_range_and_doppler(config_dir, name, t_start):
     cfg = load_scenario(name, config_dir)
     ch = cfg["channel"]
     num_srs, period = ch["srs_per_cpi"], ch["srs_period_s"]
     baseline, excess, doppler = theory(cfg, t_start + num_srs * period / 2)
 
     power = range_doppler_power(simulate(cfg, np.random.default_rng(cfg["run"]["seed"]), t_start))
-    power[:, [0, 1, 2, 3, -3, -2, -1]] = 0
-    range_bin, doppler_bin = np.unravel_index(power.argmax(), power.shape)
+    shifted_power = np.fft.fftshift(power, axes=1)
+    center = num_srs // 2
+    shifted_power[:, center - 3 : center + 4] = 0
+    range_bin, shifted_doppler_bin = np.unravel_index(shifted_power.argmax(), shifted_power.shape)
+    signed_doppler_bin = int(shifted_doppler_bin) - center
 
     range_error = range_bin - (baseline + excess) / range_cell(ch)
-    doppler_error = doppler_bin - doppler * num_srs * period
-    doppler_error = (doppler_error + num_srs / 2) % num_srs - num_srs / 2
+    doppler_error = signed_doppler_bin - doppler * num_srs * period
 
     assert abs(range_error) <= 2
     assert abs(doppler_error) <= 1
