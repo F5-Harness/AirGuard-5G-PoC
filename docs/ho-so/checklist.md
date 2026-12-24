@@ -54,16 +54,21 @@ Ghi rõ loại dữ liệu:
 ## 5. Tuyên bố về đạo đức và quyền (#39)
 
 - [ ] Chỉ dùng dữ liệu mô phỏng, không thu thập dữ liệu cá nhân
-- [ ] PoC không phát sóng, không bay thật; nêu các giấy phép cần có nếu thử nghiệm thật
-- [ ] Hệ thống chỉ phát hiện và cảnh báo, không gây nhiễu hay can thiệp UAV
+- [ ] PoC không phát sóng, không bay thật; nêu rõ khung pháp lý và giấy phép cần có nếu thử nghiệm thật theo Nghị định 288/2025/NĐ-CP (quản lý, đăng ký và khai thác UAV)
+- [ ] Hệ thống chỉ phát hiện và cảnh báo, không gây nhiễu hay can thiệp UAV; thẩm quyền xác minh và tạm dừng khai thác thuộc lực lượng chức năng theo Quyết định 824/QĐ-CHK
 - [ ] Nêu nguy cơ lưỡng dụng và giới hạn của mô hình
 - [ ] Giấy phép mã nguồn của nhóm và của thư viện đã dùng
 - [ ] Ghi nguồn OpenStreetMap (ODbL), ảnh và trích dẫn báo chí
 - [ ] Cả nhóm đã đọc và đồng ý
 
-## 6. Trước khi bấm nộp
+## 6. Slide thuyết trình và báo cáo số liệu định lượng (RQ1–RQ4)
 
-- [ ] Đủ các phần 1–5, mở thử từng tệp và từng link
+- [ ] Slide thuyết trình khớp bố cục thuyết minh 5 trang, sử dụng đúng ảnh và số liệu đã kiểm chứng từ thí nghiệm
+- [ ] Báo cáo số liệu định lượng trả lời đủ 4 câu hỏi nghiên cứu RQ1–RQ4 (theo Đề cương mục 9.2): Pd/Pfa, RMSE ngang và RMSE độ cao, NEES, độ chính xác cảnh báo và độ nhạy mức Khẩn, cùng 2 thí nghiệm loại trừ E2 (bật/tắt SVD) và E3 (40 MHz so với 100 MHz)
+
+## 7. Trước khi bấm nộp
+
+- [ ] Đủ các phần 1–6, mở thử từng tệp và từng link
 - [ ] Không có số điện thoại, email của thành viên trong repo (repo public); thông tin liên hệ chỉ ghi trong bản nộp
 - [ ] Nộp đúng kênh (câu hỏi 2), trước giờ chốt
 - [ ] Lưu xác nhận đã nộp
