@@ -53,7 +53,7 @@ Tương phản chữ phải từ 4.5:1. `frontend/src/tokens.test.ts` kiểm tra
 
 ## Chạy
 
-Cần Node 20.19+ hoặc 22.12+.
+Cần Node 22.22.2+, 24.15+ hoặc 26+.
 
 ```bash
 npm --prefix frontend ci

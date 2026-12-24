@@ -4,7 +4,7 @@ React + TypeScript + Vite ([ADR 0002](../docs/adr/0002-ui-stack.md)). Màu, font
 
 ## Cần có
 
-Node `^20.19.0` hoặc `>=22.12.0`. Sinh mock cần thêm `uv` ([README gốc](../README.md#bắt-đầu-nhanh)).
+Node `^22.22.2`, `^24.15.0` hoặc `>=26` (bản CI dùng ghi ở `.nvmrc`). Sinh mock cần thêm `uv` ([README gốc](../README.md#bắt-đầu-nhanh)).
 
 Các lệnh dưới đây chạy ở thư mục gốc repo.
 
