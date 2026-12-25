@@ -6,7 +6,7 @@ Thư mục này được commit để cả nhóm dùng chung một bộ skill, a
 
 | Đường dẫn | Dùng để |
 |---|---|
-| `settings.json` | Luật chung: tắt dòng ghi công AI trong commit/PR; cho chạy không cần hỏi các lệnh chỉ đọc hoặc kiểm tra (`make test`, `uv run pytest`, `git status`, `gh pr view`…); cấm đọc `.env`, `.streamlit/secrets.toml` và cấm `git push --force`; hook đầu phiên |
+| `settings.json` | Luật chung: tắt dòng ghi công AI trong commit/PR; cho chạy không cần hỏi các lệnh chỉ đọc hoặc kiểm tra (`make test`, `uv run pytest`, `git status`, `gh pr view`…); cấm đọc `.env`, `.streamlit/secrets.toml` cấm `git push --force`, cấm approve và merge PR bằng `gh` (SOUL.md mục 4); hook đầu phiên |
 | `hooks/sync-check.sh` | Đầu mỗi phiên: `git fetch`, so nhánh đang đứng với `origin/dev`, nhắc nếu đang ở `main` hoặc thiếu commit. Chỉ đọc, không đổi gì |
 | `agents/sonnet-coder.md` | Agent viết code theo brief (Python, uv, NumPy). Không commit, không push |
 | `agents/sonnet-tester.md` | Agent viết và chạy test pytest. Không sửa code sản phẩm |

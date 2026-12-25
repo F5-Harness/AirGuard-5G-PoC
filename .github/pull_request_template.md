@@ -18,6 +18,28 @@ Closes #
 
 -
 
+## Lập luận và dẫn chứng
+
+<!-- Vì sao chọn cách này, đã bỏ cách nào và vì sao. Link issue, ADR, tài liệu, số liệu. -->
+
+## Đối chiếu docs
+
+<!-- Mỗi yêu cầu trong docs hoặc issue một dòng. PR chỉ sửa tài liệu: ghi "Không áp dụng". -->
+
+| Yêu cầu (file, mục hoặc issue) | Bằng chứng (test, file:dòng) |
+|---|---|
+|  |  |
+
+## Phiếu UX
+
+<!-- Chỉ điền khi PR có cờ U. Không có thì xóa mục này. -->
+
+- Màn hình; trước → sau:
+- [ ] Không tràn khung ở 1440×900
+- [ ] Không lỗi console
+- [ ] Có trạng thái đang tải, rỗng, lỗi
+- Người duyệt comment `UX: Duyệt` hoặc `UX: Yêu cầu sửa` kèm lý do, sau khi mở bản chạy thật
+
 ## Tự kiểm tra
 
 <!-- Commit đã kiểm, lệnh, kết quả bằng số. Ví dụ:
@@ -35,6 +57,7 @@ Mức T hoặc test sửa lỗi: kết quả mutation check. Đổi số liệu:
 
 - [ ] Base là `dev` (PR phát hành và hotfix mới vào `main`); nhánh dạng `<loại>/<số-issue>-<tên>`
 - [ ] Đã merge `origin/dev` mới nhất vào nhánh trước lần kiểm tra cuối
+- [ ] PR có ít nhất một nhãn lĩnh vực (`UX`, `docs:*`, `frontend`, `backend`, `database`, `science:*`)
 - [ ] Có test cho phần đổi (`tests/test_<mô-đun>_*.py`); không xóa test, không nới tolerance khi chưa có issue
 - [ ] Thêm thư viện thì đã dùng `uv add` và commit cả `uv.lock`
 - [ ] Đổi giao diện giữa mô-đun hay khóa config: đã báo chủ mô-đun liên quan, cập nhật tài liệu
