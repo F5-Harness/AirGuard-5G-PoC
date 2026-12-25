@@ -2,7 +2,7 @@
 
 **Trạng thái:** bản nháp, chờ Tech Lead và V2 duyệt (#22). Quay ngày 30/12 (#36).
 
-Tổng thời lượng: **2 phút 30 giây**, 8 cảnh (BTC yêu cầu 2–3 phút). Màn hình theo wireframe: [Giám sát](../ux/01-giam-sat.png), [Tín hiệu](../ux/02-phan-tich-tin-hieu.png), [Phát lại](../ux/03-phat-lai.png).
+Tổng thời lượng: **2 phút 30 giây**, 8 cảnh (giới hạn 2–3 phút theo [checklist](checklist.md), chờ đối chiếu với thể lệ gốc). Màn hình theo wireframe: [Giám sát](../ux/01-giam-sat.png), [Tín hiệu](../ux/02-phan-tich-tin-hieu.png), [Phát lại](../ux/03-phat-lai.png).
 
 ## Tóm tắt
 
