@@ -11,7 +11,7 @@ import {
   type MapInstance,
 } from 'react-map-gl/maplibre'
 import { LEVEL_INFO } from '../components/levels'
-import { RING_RADII_M } from '../config'
+import { MAP_TILT_DEG, RING_RADII_M } from '../config'
 import type { Run } from '../data/schema'
 import type { TrackState } from '../data/select'
 import { useRunStore } from '../data/store'
@@ -46,6 +46,7 @@ export function MapView({ run }: { run: Run }) {
   const styled = useRef(false)
   const [map, setMap] = useState<MapInstance | null>(null)
   const [zoom, setZoom] = useState<number | null>(null)
+  const [tilted, setTilted] = useState(false) // theo góc thật của bản đồ, kể cả khi kéo chuột
   const states = useTrackStates(run)
   const offlineStyle = useMemo(
     () => ({
@@ -78,6 +79,7 @@ export function MapView({ run }: { run: Run }) {
           setZoom(e.target.getZoom())
         }}
         onZoom={(e) => setZoom(e.viewState.zoom)}
+        onPitch={(e) => setTilted(e.viewState.pitch > 0)}
         initialViewState={{
           bounds: lonLatBounds(run),
           fitBoundsOptions: { padding: panelPadding(), maxZoom: 17 },
@@ -94,11 +96,18 @@ export function MapView({ run }: { run: Run }) {
         {/* góc dưới trái để không nằm dưới thanh phát */}
         <AttributionControl position="bottom-left" compact={false} />
         <DeckOverlay
-          layers={buildLayers(run, states, selectedId, select, zoom, ({ position }) =>
-            map?.easeTo({
-              center: lonLat(position[0], position[1]),
-              zoom: (zoom ?? 12) + 1.5,
-            }),
+          layers={buildLayers(
+            run,
+            states,
+            selectedId,
+            select,
+            zoom,
+            ({ position }) =>
+              map?.easeTo({
+                center: lonLat(position[0], position[1]),
+                zoom: (zoom ?? 12) + 1.5,
+              }),
+            tilted,
           )}
           getTooltip={({ object }) => {
             const state = object as Partial<TrackState> | null | undefined
@@ -109,7 +118,14 @@ export function MapView({ run }: { run: Run }) {
         />
         {/* vệt quét chỉ để trang trí; hệ thống không phải radar quay */}
         {sweep_px > 0 && (
-          <Marker longitude={gnbLon} latitude={gnbLat} style={{ pointerEvents: 'none' }}>
+          // nằm trên mặt đất cùng vòng tầm khi bản đồ nghiêng
+          <Marker
+            longitude={gnbLon}
+            latitude={gnbLat}
+            pitchAlignment="map"
+            rotationAlignment="map"
+            style={{ pointerEvents: 'none' }}
+          >
             <div
               aria-hidden="true"
               className="animate-[spin_6s_linear_infinite] rounded-full motion-reduce:hidden"
@@ -122,8 +138,9 @@ export function MapView({ run }: { run: Run }) {
             />
           </Marker>
         )}
+        {/* vòng nhấp nháy là phần tử HTML trên mặt đất, khi nghiêng sẽ lệch khỏi UAV trên cao */}
         {states
-          .filter((s) => s.current.level === 'danger' && !s.lost)
+          .filter((s) => !tilted && s.current.level === 'danger' && !s.lost)
           .map((s) => {
             const [longitude, latitude] = lonLat(s.position[0], s.position[1])
             return (
@@ -141,6 +158,15 @@ export function MapView({ run }: { run: Run }) {
             )
           })}
       </MapGL>
+      <button
+        type="button"
+        aria-pressed={tilted}
+        disabled={!map}
+        onClick={() => map?.easeTo(tilted ? { pitch: 0, bearing: 0 } : { pitch: MAP_TILT_DEG })}
+        className={`absolute top-28 right-8 z-10 min-h-11 rounded-full border border-line px-5 text-sm font-bold disabled:opacity-40 ${tilted ? 'bg-accent text-on-accent' : 'bg-surface'}`}
+      >
+        Góc nhìn 3D
+      </button>
       {offline && (
         <p
           role="status"

@@ -1,9 +1,9 @@
 import type { Layer } from '@deck.gl/core'
-import { PathLayer, PolygonLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
+import { LineLayer, PathLayer, PolygonLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
 import { LEVEL_INFO } from '../components/levels'
 import { CLUSTER_RADIUS_PX, RING_RADII_M } from '../config'
 import type { Meta, Run } from '../data/schema'
-import { formatClock, type TrackState } from '../data/select'
+import { formatClock, type Point, type TrackState } from '../data/select'
 import { clusterWatch, metersPerPixel, ringsVisible, type Cluster } from './cluster'
 import { tokenRgb } from './colors'
 
@@ -14,6 +14,7 @@ export function buildLayers(
   onSelect: (id: string) => void,
   zoom: number | null,
   onExpand: (cluster: Cluster) => void,
+  tilted: boolean,
 ): Layer[] {
   const { lon_deg, lat_deg } = run.meta.origin
   // Toạ độ mục tiêu là mét ENU quanh origin, không cần đổi sang kinh vĩ độ
@@ -53,6 +54,35 @@ export function buildLayers(
     jointRounded: true,
     capRounded: true,
     updateTriggers: { getColor: selectedId, getWidth: selectedId },
+  })
+
+  // chỉ hiện khi nghiêng: bóng trên mặt đất và đường gióng lên UAV, độ cao đúng tỉ lệ
+  const ground = ({ position: [x, y] }: TrackState): Point => [x, y, 0]
+  const altitudeColor = (s: TrackState): [number, number, number, number] => [
+    ...tokenRgb(s.current.level),
+    s.lost ? 90 : 200,
+  ]
+  const shadows = new ScatterplotLayer<TrackState>({
+    ...meters,
+    id: 'shadows',
+    visible: tilted,
+    data: singles,
+    getPosition: ground,
+    getRadius: 4,
+    radiusUnits: 'pixels',
+    getFillColor: altitudeColor,
+  })
+  // LineLayer vẽ theo màn hình nên đoạn thẳng đứng vẫn có bề rộng; PathLayer thì không
+  const dropLines = new LineLayer<TrackState>({
+    ...meters,
+    id: 'drop-lines',
+    visible: tilted,
+    data: singles,
+    getSourcePosition: ground,
+    getTargetPosition: (s) => s.position,
+    getColor: altitudeColor,
+    getWidth: 2,
+    widthUnits: 'pixels',
   })
 
   const halo = new ScatterplotLayer<TrackState>({
@@ -158,5 +188,17 @@ export function buildLayers(
   })
 
   // dấu UAV vẽ sau nhãn để nhãn của mục tiêu khác không che mất mức cảnh báo
-  return [rings, ringLabels, zones, trails, halo, clusterDots, clusterCounts, labels, markers]
+  return [
+    rings,
+    ringLabels,
+    zones,
+    shadows,
+    dropLines,
+    trails,
+    halo,
+    clusterDots,
+    clusterCounts,
+    labels,
+    markers,
+  ]
 }

@@ -29,6 +29,8 @@ Giao diện đọc **schema 2**. Nếu lệnh mock của nhánh đang dùng còn
 
 Bản đồ nền tải từ OpenFreeMap; không có mạng thì hiện nền trống.
 
+Nút "Góc nhìn 3D" (hoặc giữ chuột phải kéo) nghiêng bản đồ; khi nghiêng, mỗi UAV có đường gióng xuống mặt đất theo đúng độ cao. Vùng cấm vẫn là đa giác phẳng vì dữ liệu chưa có trần.
+
 ## Kiểm tra trước khi push
 
 ```bash
