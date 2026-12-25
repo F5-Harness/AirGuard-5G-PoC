@@ -1,0 +1,1 @@
+File thử quyền merge, sẽ bị xóa cùng nhánh tmp/merge-gate.
