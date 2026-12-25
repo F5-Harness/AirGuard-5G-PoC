@@ -11,12 +11,27 @@
    ```
    Tiếp tục nhánh cũ: `git fetch origin && git merge origin/dev` trước khi sửa. Claude Code tự nhắc việc này đầu phiên (hook `.claude/hooks/sync-check.sh`).
 2. `uv.lock` vừa đổi (sau khi pull) thì chạy `uv sync --all-groups`.
-3. Đọc issue hoặc PR của việc đang làm: `gh issue view <số>`, `gh pr view <số>`. Chưa có issue thì mở issue trước.
+3. Đọc issue hoặc PR của việc đang làm: `gh issue view <số>`, `gh pr view <số>`. Chưa có issue thì mở issue trước. Rồi đọc docs theo nhãn, **trước khi sửa code**:
+
+   | Nhãn | Đọc |
+   |---|---|
+   | `frontend`, `UX`, `docs:ui-ux` | [design-tokens](docs/ux/design-tokens.md), wireframe trong `docs/ux/`, [data-contract](docs/data-contract.md), [ADR 0002](docs/adr/0002-ui-stack.md) |
+   | `database` | [data-contract](docs/data-contract.md) |
+   | `science:*` | `docs/adr/`, `config/base.yaml`, [docs/TESTING.md](docs/TESTING.md) mục 2–3 |
+   | `backend` | [docs/TESTING.md](docs/TESTING.md), `config/` |
+   | `docs:system`, `docs:research` | `docs/adr/`, `docs/design/`, [data-contract](docs/data-contract.md) |
+   | `docs:srs` | Chưa có tài liệu: hỏi người giao việc |
+   | `docs:ho-so-du-thi` | [checklist](docs/ho-so/checklist.md), [dàn ý thuyết minh](docs/ho-so/thuyet-minh.md) |
+
+   Ý nghĩa từng nhãn: [CONTRIBUTING.md](CONTRIBUTING.md#nhãn).
 4. Máy có `graphify-out/` (không commit): tra `graphify query "<câu hỏi>"`, `graphify def <tên>`, `graphify callers <tên>` trước khi grep hay đọc cả file.
 
 ## 2. Trong khi làm
 
 - Một nhánh, một việc, một PR vào `dev`. Nhánh sống không quá 1 ngày; việc lớn thì chia nhiều PR nhỏ.
+- Có nhãn `UX` hoặc `docs:*`: đây là việc người quyết. Agent chỉ soạn nháp và nêu khuyến nghị, chờ người chốt.
+- Docs thiếu, hoặc mâu thuẫn với issue hay code: dừng phần đó và hỏi, không tự đoán. Quyết định mới thì báo nhóm và cập nhật docs trước khi code theo.
+- Tính năng, sửa lỗi: dùng skill `test-case-writer` chuyển tiêu chí trong issue thành test trước khi code.
 - Chỉ sửa mô-đun được giao. Đổi giao diện giữa các mô-đun (hàm công khai, shape mảng, đơn vị, khóa config) thì nói trong issue hoặc PR và gắn chủ mô-đun bên kia ([CODEOWNERS](.github/CODEOWNERS)); quyết định lớn ghi ADR trong `docs/adr/`.
 - Code tính toán:
   - Ngẫu nhiên chỉ qua `numpy.random.Generator` truyền vào hoặc tạo từ seed (`np.random.default_rng(seed)`); không dùng `np.random.seed` toàn cục.
@@ -36,6 +51,7 @@
 | Code Python (`src/`, `tests/`, `app/`) | `make lint`, `make test` | 0 lỗi lint, 0 test fail |
 | Pipeline hoặc cấu hình (`src/airguard/`, `config/`) | `make check` (lint, test, chạy S1–S4 với seed 7) | thoát mã 0 |
 | Thuật toán làm đổi số liệu (Pd, Pfa, RMSE, thời gian mỗi CPI) | `uv run pytest -m "slow or perf"`, so số liệu trước và sau | bảng trước/sau trong PR ([docs/TESTING.md](docs/TESTING.md) mục 5) |
+| `frontend/` | trong `frontend/`: `npm run lint`, `npm test`, `npm run build`; mở thử phần đã sửa | cả ba thoát mã 0, không lỗi console |
 | `app/` | `make app`, mở thử phần đã sửa | không lỗi trên trang, không traceback trong terminal |
 | `pyproject.toml`, `uv.lock` | `uv sync --locked` | không báo lệch |
 | `.github/` | xem tab Checks của PR | các job chạy đúng như ý định |
@@ -44,7 +60,8 @@
 Máy không có `make`: cột lệnh tương đương ở [README.md](README.md#bắt-đầu-nhanh).
 
 3. Tiêu đề PR theo Conventional Commits, vì squash merge dùng tiêu đề PR làm commit trên `dev`: `<loại>(<mô-đun>): <mô tả>`, ví dụ `feat(dsp): CFAR 2D trên bản đồ Range-Doppler`. Loại: `feat`, `fix`, `test`, `docs`, `refactor`, `perf`, `chore`, `ci`, `build`. CI kiểm tra định dạng này.
-4. Điền đủ [PR template](.github/pull_request_template.md): `Closes #<số>`, mức rủi ro, kết quả tự kiểm tra kèm số pass/fail.
+4. Điền đủ [PR template](.github/pull_request_template.md): `Closes #<số>`, mức rủi ro, lập luận và dẫn chứng, đối chiếu docs, kết quả tự kiểm tra kèm số pass/fail. Gắn nhãn lĩnh vực cho PR.
+5. **Sau khi mở PR** tính năng hoặc sửa lỗi: một phiên agent hoặc một người **khác** với phiên viết code đối chiếu PR với docs và issue, ghi kết quả vào comment PR ([docs/TESTING.md](docs/TESTING.md) mục 4). Subagent có ngữ cảnh mới được tính là phiên khác; phiên viết code không tự QA.
 
 ## 4. Kết thúc phiên
 
@@ -55,7 +72,7 @@ Máy không có `make`: cột lệnh tương đương ở [README.md](README.md#
 ## 5. Luật cứng
 
 - Chỉ commit hoặc push khi người dùng yêu cầu; báo lại nhánh và commit hash.
-- PR chỉ vào `dev`. Merge cần CI xanh và một người **khác** duyệt; người mở PR bấm merge sau khi đủ điều kiện. Agent không merge PR. Không ai dùng quyền admin vượt CI hay review. Chỉ DevOps mở PR phát hành `dev` → `main`.
+- PR chỉ vào `dev`. Merge cần CI xanh và một người **khác** duyệt; ai duyệt, ai merge: [CONTRIBUTING.md](CONTRIBUTING.md#4-review-và-merge). Agent không approve, không merge PR. Không ai dùng quyền admin vượt CI hay review. Chỉ DevOps mở PR phát hành `dev` → `main`.
 - Không `git push --force` lên nhánh chung (`dev`, `main`). Nhánh của mình đã có người review thì cũng không force-push; thêm commit mới.
 - Không thêm `Co-Authored-By` hay dòng ghi công AI nào vào commit hoặc PR.
 - Không đọc, in, commit `.env*`, `.streamlit/secrets.toml`, khóa hay token. Không commit dữ liệu nặng (`.npy`, `.mat`, `.h5`…) hay `results/`. Repo public.

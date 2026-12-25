@@ -7,7 +7,7 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
-    labels: [dependencies, module:infra]
+    labels: [backend]
     commit-message:
       prefix: "chore(deps)"   # tiêu đề PR khớp Conventional Commits (job pr-title)
     groups:
@@ -19,7 +19,7 @@ updates:
     target-branch: dev
     schedule:
       interval: weekly
-    labels: [dependencies, module:infra]
+    labels: [backend]
     commit-message:
       prefix: "ci(deps)"
     groups:
