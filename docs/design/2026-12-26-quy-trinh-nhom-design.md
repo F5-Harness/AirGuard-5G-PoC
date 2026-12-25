@@ -60,6 +60,7 @@ Docs trong repo là nguồn chuẩn để agent của mọi người code đúng
 | Khuyên | Bất kỳ | Người khác | Khuyên |
 | Thạch | Bất kỳ | Khuyên, hoặc Dương/Lan Anh với frontend | Thạch |
 
+- Bảng trên là bản lúc thiết kế. Bản đang dùng, gồm cả trường hợp vắng người: [CONTRIBUTING.md](../../CONTRIBUTING.md#4-review-và-merge).
 - **#62:** Dương mở PR, Thạch viết tiếp. Cả hai đều có commit, nên Khuyên hoặc Lan Anh duyệt, Thạch merge.
 - **Push thêm code sau khi được duyệt** (không tính merge `dev`) thì nhờ duyệt lại. Không bật luật tự động, vì `dev` đòi nhánh mới nhất và mỗi lần cập nhật nhánh sẽ phải duyệt lại.
 - Agent vẫn không được approve hay merge PR.

@@ -19,6 +19,8 @@
    | `database` | [data-contract](docs/data-contract.md) |
    | `science:*` | `docs/adr/`, `config/base.yaml`, [docs/TESTING.md](docs/TESTING.md) mục 2–3 |
    | `backend` | [docs/TESTING.md](docs/TESTING.md), `config/` |
+   | `docs:system`, `docs:research` | `docs/adr/`, `docs/design/`, [data-contract](docs/data-contract.md) |
+   | `docs:srs` | Chưa có tài liệu: hỏi người giao việc |
    | `docs:ho-so-du-thi` | [checklist](docs/ho-so/checklist.md), [dàn ý thuyết minh](docs/ho-so/thuyet-minh.md) |
 
    Ý nghĩa từng nhãn: [CONTRIBUTING.md](CONTRIBUTING.md#nhãn).
@@ -59,7 +61,7 @@ Máy không có `make`: cột lệnh tương đương ở [README.md](README.md#
 
 3. Tiêu đề PR theo Conventional Commits, vì squash merge dùng tiêu đề PR làm commit trên `dev`: `<loại>(<mô-đun>): <mô tả>`, ví dụ `feat(dsp): CFAR 2D trên bản đồ Range-Doppler`. Loại: `feat`, `fix`, `test`, `docs`, `refactor`, `perf`, `chore`, `ci`, `build`. CI kiểm tra định dạng này.
 4. Điền đủ [PR template](.github/pull_request_template.md): `Closes #<số>`, mức rủi ro, lập luận và dẫn chứng, đối chiếu docs, kết quả tự kiểm tra kèm số pass/fail. Gắn nhãn lĩnh vực cho PR.
-5. PR tính năng hoặc sửa lỗi: một phiên agent **khác** phiên viết code đối chiếu PR với docs và issue, ghi kết quả vào comment PR. Phiên viết code không tự QA.
+5. **Sau khi mở PR** tính năng hoặc sửa lỗi: một phiên agent hoặc một người **khác** với phiên viết code đối chiếu PR với docs và issue, ghi kết quả vào comment PR ([docs/TESTING.md](docs/TESTING.md) mục 4). Subagent có ngữ cảnh mới được tính là phiên khác; phiên viết code không tự QA.
 
 ## 4. Kết thúc phiên
 

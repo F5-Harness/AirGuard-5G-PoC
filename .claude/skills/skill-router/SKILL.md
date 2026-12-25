@@ -29,10 +29,10 @@ Người dùng đang muốn **quyết định** (thuật toán, giao diện gi�
 | P1 | Còn câu hỏi mở về thuật toán, giao diện giữa các mô-đun, phạm vi ("nên dùng CA-CFAR hay OS-CFAR", "tracker nhận gì từ dsp") | `brainstorming` → design doc | Người dùng duyệt design doc |
 | P2 | Design đã duyệt, cần chia việc | `writing-plans` → mở mỗi task thành GitHub Issue nếu người dùng đồng ý | Người dùng duyệt plan |
 | P3 | Thực hiện plan | `subagent-driven-development` (giao `sonnet-coder`, `sonnet-tester`) hoặc `executing-plans` (tự làm) | Mỗi task: test xanh, rồi mới sang task sau |
-| C1 | Viết hàm, thuật toán, sửa lỗi có thể kiểm bằng test | `test-driven-development`: test đỏ trước (ca giải tích, seed cố định, `np.testing.assert_allclose`), rồi code | Test xanh + `make lint` |
+| C1 | Viết hàm, thuật toán, sửa lỗi có thể kiểm bằng test | `test-case-writer` (tiêu chí trong issue → danh sách test) → `test-driven-development`: test đỏ trước (ca giải tích, seed cố định, `np.testing.assert_allclose`), rồi code | Test xanh + `make lint` |
 | C2 | Làm song song nhiều nhánh, review PR người khác mà không muốn đụng nhánh đang làm | `using-git-worktrees` (thư mục `.worktrees/`) | |
 | D1 | Lỗi khó, test đỏ chưa rõ nguyên nhân, kết quả số bất thường | `systematic-debugging` → mở Issue → C1 để thêm test tái hiện | Không sửa khi chưa tìm ra nguyên nhân gốc |
-| R1 | Trước khi mở PR, hoặc được nhờ review | `requesting-code-review`; trên PR: `/code-review` (thêm `--comment` để đăng lên PR) | Lỗi nghiêm trọng đã sửa hoặc có Issue |
+| R1 | Trước khi mở PR, hoặc được nhờ review | `requesting-code-review`; trên PR: `/code-review` (thêm `--comment` để đăng lên PR). PR tính năng, sửa lỗi: phiên khác với phiên viết code đối chiếu docs và issue, ghi vào comment PR | Lỗi nghiêm trọng đã sửa hoặc có Issue |
 | R2 | Nhận góp ý review | `receiving-code-review`: kiểm chứng từng ý, không đồng ý cho có | |
 | V1 | Sắp nói "xong", "đã sửa", "test pass" | `verification-before-completion`: chạy lệnh, đọc output rồi mới khẳng định | Luôn áp dụng |
 | Q1 | Viết bộ test cho một mô-đun từ tiêu chí trong issue | `test-case-writer` → chuyển thành test pytest `tests/test_<mô-đun>_<chủ-đề>.py` | |

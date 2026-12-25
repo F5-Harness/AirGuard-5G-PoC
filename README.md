@@ -42,14 +42,15 @@ src/airguard/
 ├── geofence/   vùng cấm, mức cảnh báo           @PasserineVKK
 ├── io/         schema, đọc ghi dữ liệu, config  @ThachTheStone
 └── eval/       chỉ số, runner Monte Carlo       @ThachTheStone
-app/            giao diện Streamlit              @ThachTheStone
+frontend/       giao diện React                  @NgoHoangThaiDuong, @ntla2k6-cloud
+app/            giao diện Streamlit (dự phòng)   @ThachTheStone
 config/         base.yaml + scenarios/S1..S4.yaml
 data/geo/       GeoJSON vùng cấm Tân Sơn Nhất    @PasserineVKK
 tests/          pytest, đặt tên test_<mô-đun>_<chủ đề>.py
 results/        kết quả chạy, không commit (đã có trong .gitignore)
 ```
 
-Bảng phân công đầy đủ nằm trong [.github/CODEOWNERS](.github/CODEOWNERS). Khi bạn mở PR, GitHub tự gửi yêu cầu review cho chủ mô-đun.
+Ai làm gì, ai duyệt và merge: [CONTRIBUTING.md](CONTRIBUTING.md#ai-làm-gì). Ai được GitHub tự nhờ review: [.github/CODEOWNERS](.github/CODEOWNERS).
 
 ## Cấu hình
 

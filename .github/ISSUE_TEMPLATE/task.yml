@@ -5,7 +5,7 @@ body:
     id: module
     attributes:
       label: Mô-đun
-      options: [channel, dsp, tracker, geofence, io, eval, app, infra / DevOps, khác]
+      options: [channel, dsp, tracker, geofence, io, eval, frontend, app, infra / DevOps, khác]
     validations:
       required: true
   - type: dropdown

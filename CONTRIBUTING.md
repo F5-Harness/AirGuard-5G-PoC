@@ -55,7 +55,7 @@ make test
    ```
 3. **Làm theo loại việc** ([bảng](#kiểm-theo-loại-việc) bên dưới). **Viết test cùng lúc với code**, tốt nhất viết test trước ([docs/TESTING.md](docs/TESTING.md)). Commit thường xuyên; hook pre-commit tự chạy ruff và chặn tệp lớn hơn 1 MB. Nếu hook sửa tệp, `git add` lại rồi commit tiếp.
 4. **Giữ nhánh mới:** đầu mỗi buổi và trước khi push, `git fetch origin && git merge origin/dev`. Dùng merge, không rebase nhánh đã push, để không phải force-push.
-5. **Trước khi mở PR**, chạy kiểm tra theo bảng ở [AGENTS.md](AGENTS.md) mục 3 (tối thiểu `make lint` và `make test`; sửa pipeline hay config thì `make check`).
+5. **Trước khi mở PR**, chạy kiểm tra theo bảng ở [AGENTS.md](AGENTS.md) mục 3 (tối thiểu `make lint` và `make test`; sửa pipeline hay config thì `make check`; sửa `frontend/` thì ba lệnh `npm` trong bảng).
 6. **Mở PR vào `dev`:**
    ```bash
    git push -u origin feat/12-cfar-2d
@@ -64,13 +64,13 @@ make test
    - Tiêu đề theo Conventional Commits: `<loại>(<mô-đun>): <mô tả>`, ví dụ `feat(dsp): CFAR 2D trên bản đồ Range-Doppler`. Squash merge dùng tiêu đề này làm commit trên `dev`; CI kiểm tra định dạng.
    - Điền đủ template: `Closes #12`, mức rủi ro, lập luận và dẫn chứng, đối chiếu docs, kết quả tự kiểm tra. Người sau tìm lại lý do của một thay đổi ở đây.
    - Chưa xong mà muốn hỏi ý kiến: mở **Draft PR**.
-   - GitHub tự gửi yêu cầu review cho chủ mô-đun theo [CODEOWNERS](.github/CODEOWNERS).
+   - GitHub tự gửi yêu cầu review theo [CODEOWNERS](.github/CODEOWNERS), **trừ** khi bạn chính là người ghi ở đó. Khi ấy tự nhờ người duyệt theo bảng ở [mục 4](#4-review-và-merge): `gh pr edit <số> --add-reviewer <tài khoản>`.
 
 ### Kiểm theo loại việc
 
 | Loại việc | Phải làm |
 |---|---|
-| Quyết định (nhãn `docs:*`) | Báo cả nhóm, cập nhật docs hoặc ADR. PR docs vào `dev` **trước** PR code làm theo nó |
+| Quyết định (nhãn `docs:*`) | Báo cả nhóm, cập nhật docs hoặc ADR. PR docs vào `dev` **trước** PR code làm theo nó. Ngoại lệ: đổi hợp đồng dữ liệu thì chốt trong issue trước, rồi sửa `types.py`, `docs/data-contract.md` và `schema_version` trong **cùng một PR** |
 | Tính năng, sửa lỗi | Trước khi code: skill `test-case-writer` chuyển tiêu chí trong issue thành test. Sau khi code: một phiên agent **khác** phiên viết code đối chiếu kết quả với docs. Đổi số liệu thì thêm skill `regression-test-plan` |
 | Frontend | Như dòng trên, cộng kiểm thử Playwright khi `frontend/e2e/` đã có trong repo (#57); trước đó mở app kiểm tay. Dán kết quả vào PR |
 | UX (nhãn `UX`) | Điền phiếu UX trong PR. **Người** duyệt trên bản chạy thật; Playwright không thay bước này |
@@ -98,13 +98,13 @@ make test
 
 | Người viết PR | Phần | Người duyệt | Người merge |
 |---|---|---|---|
-| Dương, Lan Anh | Frontend, UX, hồ sơ | Thạch | Thạch |
-| Dương, Lan Anh, Phúc, Dependabot | `io`, `eval`, `config/`, CI, thư viện | Thạch | Thạch |
-| Phúc | Thuật toán, kênh | Khuyên | Khuyên |
-| Khuyên | Bất kỳ | Người khác | Khuyên |
-| Thạch | Bất kỳ | Khuyên; frontend thì Khuyên, Dương hoặc Lan Anh | Thạch |
+| Dương, Lan Anh, Phúc | Thuật toán, kênh, geofence | Khuyên | Khuyên |
+| Dương, Lan Anh, Phúc, Dependabot | Mọi phần còn lại: frontend, UX, hồ sơ, docs, `io`, `eval`, `config/`, CI | Thạch | Thạch |
+| Khuyên, hoặc PR có commit của Khuyên | Bất kỳ | Thạch; kênh thì Phúc cũng được | Khuyên |
+| Thạch, hoặc PR có commit của Thạch | Bất kỳ | Khuyên; frontend, UX thì Dương hoặc Lan Anh cũng được | Thạch |
 
-- **Không ai duyệt PR của mình.** Người có commit trong PR cũng không duyệt PR đó, kể cả khi người khác mở PR. GitHub chỉ chặn người mở PR, phần còn lại nhóm tự giữ.
+- **Không ai duyệt PR của mình.** Người có commit trong PR (không tính commit merge `dev`, kể cả nút **Update branch**) cũng không duyệt PR đó, dù người khác mở PR. GitHub chỉ chặn người mở PR, phần còn lại nhóm tự giữ.
+- **Vắng người:** Thạch hoặc Khuyên vắng thì bạn còn lại duyệt và merge thay. Không có người duyệt theo bảng thì nhờ một thành viên khác không có commit trong PR.
 - Push thêm code sau khi được duyệt (không tính merge `dev`) thì nhờ duyệt lại.
 
 **Người duyệt** (chủ mô-đun, hoặc người được nhờ) xem PR trong ngày được nhờ:
