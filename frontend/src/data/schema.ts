@@ -24,7 +24,15 @@ export const Meta = z.object({
   }),
   gnb_m: z.tuple([z.number(), z.number(), z.number()]),
   zones: z
-    .array(z.object({ id: z.string().min(1), name: z.string(), polygon_m: z.array(point).min(4) }))
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string(),
+        polygon_m: z.array(point).min(4),
+        // không có `kind` là vùng một lớp như mock
+        kind: z.enum(['no_fly', 'corridor']).optional(),
+      }),
+    )
     .min(1),
   files: z.object({ tracks: z.string().min(1), alerts: z.string().min(1) }),
 })
@@ -64,7 +72,8 @@ export interface Sample {
   vy_mps: number
   vz_mps: number
   level: Level
-  zone_id: string
+  zone_id: string // vùng quyết định mức
+  zone_kind?: Meta['zones'][number]['kind']
   distance_m: number // khoảng cách ngang tới vùng zone_id
 }
 
@@ -81,12 +90,12 @@ export function parseFile<T>(schema: z.ZodType<T>, body: unknown, name: string):
 
 export function parseRun(meta: unknown, tracks: unknown, alerts: unknown): Run {
   const info = parseFile(Meta, meta, 'meta.json')
-  const zoneIds = new Set(info.zones.map((z) => z.id))
+  const zones = new Map(info.zones.map((z) => [z.id, z]))
   const key = (row: { track_id: number; cpi: number }) => `track ${row.track_id}, CPI ${row.cpi}`
 
   const pending = new Map<string, z.infer<typeof AlertRows>[number]>()
   for (const alert of parseFile(AlertRows, alerts, 'alerts.json')) {
-    if (!zoneIds.has(alert.zone_id)) {
+    if (!zones.has(alert.zone_id)) {
       throw new Error(`alerts.json: zone_id "${alert.zone_id}" không có trong meta.zones`)
     }
     if (pending.has(key(alert))) throw new Error(`alerts.json: trùng dòng ${key(alert)}`)
@@ -111,6 +120,7 @@ export function parseRun(meta: unknown, tracks: unknown, alerts: unknown): Run {
       vz_mps: row.vz,
       level: toUiLevel(alert.level),
       zone_id: alert.zone_id,
+      zone_kind: zones.get(alert.zone_id)?.kind,
       distance_m: alert.distance_m,
     })
   }

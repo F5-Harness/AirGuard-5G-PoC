@@ -120,7 +120,7 @@ export function buildLayers(
     data: labelled,
     getPosition: (s) => s.position,
     getText: (s) =>
-      s.lost ? `${s.id} · mất tín hiệu từ ${formatClock(s.seen_s)}` : s.id,
+      s.lost ? `${s.id} · mất dấu từ ${formatClock(s.seen_s)}` : s.id,
     getColor: tokenRgb('ink'),
     getSize: 13,
     getPixelOffset: [0, 24],

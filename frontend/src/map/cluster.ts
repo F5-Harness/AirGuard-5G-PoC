@@ -14,7 +14,7 @@ export interface Cluster {
   position: Point
 }
 
-// Chỉ gom mục Theo dõi còn tín hiệu; cảnh báo, khẩn, mất tín hiệu và mục đang chọn luôn hiện
+// Chỉ gom mục Theo dõi còn tín hiệu; cảnh báo, khẩn, mất dấu và mục đang chọn luôn hiện
 export function clusterWatch(states: TrackState[], radius_m: number, selectedId: string | null) {
   const singles: TrackState[] = []
   const groups: TrackState[][] = []

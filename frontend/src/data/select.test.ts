@@ -24,7 +24,7 @@ test('track chưa xuất hiện thì chưa có trong danh sách', () => {
   expect(trackStates(makeFixture(1), 0)).toEqual([])
 })
 
-test('không còn dòng ở CPI đang xem thì là mất tín hiệu, giữ vị trí và thời điểm cuối', () => {
+test('không còn dòng ở CPI đang xem thì là mất dấu, giữ vị trí và thời điểm cuối', () => {
   const run = makeFixture(30)
   const [lost, ...others] = trackStates(run, 60).filter((s) => s.lost)
   expect(others).toEqual([])

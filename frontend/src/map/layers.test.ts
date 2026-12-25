@@ -19,6 +19,17 @@ test('nhìn từ trên xuống thì ẩn đường gióng, nghiêng thì hiện'
   }
 })
 
+test('nhãn mục tiêu mất dấu ghi thời điểm cuối còn thấy', () => {
+  const [state] = states
+  const [layer] = buildLayers(run, [{ ...state, lost: true, seen_s: 30 }], null, () => {}, null, () => {}, false)
+    .filter((l) => l.id === 'labels')
+  const { getText, data } = layer.props as unknown as {
+    getText: (s: typeof state) => string
+    data: (typeof state)[]
+  }
+  expect(getText(data[0])).toBe('UAV-01 · mất dấu từ 00:30')
+})
+
 test('đường gióng nối mặt đất với đúng độ cao của UAV', () => {
   const { props } = find(true, 'drop-lines') as unknown as {
     props: {

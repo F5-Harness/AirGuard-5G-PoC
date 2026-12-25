@@ -66,7 +66,7 @@ export function fixtureFiles(count: 1 | 30) {
           cpi,
           t,
           track_id,
-          level: distance_m === 0 ? 'khan' : level(t), // hợp đồng: trong vùng là khan
+          level: distance_m === 0 ? 'khan' : level(t), // quy ước của fixture một lớp vùng, không phải của hợp đồng
           zone_id: 'Z-FIXTURE',
           distance_m,
         },

@@ -21,8 +21,10 @@ import { tokenHex } from './colors'
 import { buildLayers } from './layers'
 import { lonLatBounds, toLonLat } from './view'
 
-// OpenFreeMap: không cần key; ghi nguồn do MapLibre tự hiện từ style
+// OpenFreeMap: không cần key; có nền thì MapLibre tự hiện ghi nguồn từ style
 const BASEMAP_URL = 'https://tiles.openfreemap.org/styles/dark'
+// Ranh giới sân bay lấy từ OpenStreetMap (ODbL), nên mất nền vẫn phải ghi nguồn
+const OSM_CREDIT = '© OpenStreetMap contributors'
 
 // MapLibre 6 không tự tìm được worker khi đóng gói bằng Vite
 setWorkerUrl(workerUrl)
@@ -94,7 +96,12 @@ export function MapView({ run }: { run: Run }) {
         }}
       >
         {/* góc dưới trái để không nằm dưới thanh phát */}
-        <AttributionControl position="bottom-left" compact={false} />
+        <AttributionControl
+          key={String(offline)} // chỉ đọc prop lúc tạo
+          position="bottom-left"
+          compact={false}
+          customAttribution={offline ? OSM_CREDIT : undefined}
+        />
         <DeckOverlay
           layers={buildLayers(
             run,

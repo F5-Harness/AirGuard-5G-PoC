@@ -1,9 +1,14 @@
 import { expect, test } from 'vitest'
 import type { Level, Sample } from '../../data/schema'
 import type { TrackState } from '../../data/select'
-import { groupByLevel, heading, levelEvents, markOf, nextTarget, secondsInZone } from './model'
+import { groupByLevel, heading, isInside, levelEvents, markOf, nextTarget, secondsInZone } from './model'
 
-const sample = (cpi: number, level: Level, distance_m = 100): Sample => ({
+const sample = (
+  cpi: number,
+  level: Level,
+  distance_m = 100,
+  zone_kind?: Sample['zone_kind'],
+): Sample => ({
   cpi,
   t_s: cpi + 1,
   x_m: 0,
@@ -13,7 +18,8 @@ const sample = (cpi: number, level: Level, distance_m = 100): Sample => ({
   vy_mps: 0,
   vz_mps: 0,
   level,
-  zone_id: 'Z',
+  zone_id: zone_kind ?? 'Z',
+  zone_kind,
   distance_m,
 })
 
@@ -34,7 +40,7 @@ test.each([
   expect(heading(vx, vy)).toBe(label)
 })
 
-test('nhóm từ mức cao xuống, trong nhóm theo mã và mục mất tín hiệu ở cuối', () => {
+test('nhóm từ mức cao xuống, trong nhóm theo mã và mục mất dấu ở cuối', () => {
   const groups = groupByLevel([
     track('UAV-03', [sample(0, 'watch')]),
     track('UAV-02', [sample(0, 'danger')], true),
@@ -76,14 +82,28 @@ test('thời gian trong vùng tính đoạn liên tục đang ở trong vùng', 
   expect(secondsInZone(track('a', [sample(0, 'danger', 3)]), 0.32)).toBeNull()
 })
 
-test('diễn biến: xuất hiện, đổi mức, mất tín hiệu; mới nhất trước', () => {
+test('trên trần hành lang thì khoảng cách ngang bằng 0 nhưng không phải ở trong', () => {
+  expect(isInside(sample(0, 'watch', 0, 'corridor'))).toBe(false)
+  expect(isInside(sample(0, 'danger', 0, 'corridor'))).toBe(true)
+  expect(isInside(sample(0, 'danger', 5, 'corridor'))).toBe(false)
+  expect(isInside(sample(0, 'warning', 0, 'no_fly'))).toBe(true)
+})
+
+test('đổi sang vùng khác thì thời gian trong vùng tính lại từ vùng đó', () => {
+  const inNoFly = [sample(0, 'warning', 0, 'no_fly'), sample(1, 'warning', 0, 'no_fly')]
+  expect(secondsInZone(track('a', [...inNoFly, sample(2, 'danger', 0, 'corridor')]), 0.32)).toBeCloseTo(0.32)
+  // được dự báo sẽ vào hành lang: vùng đang xét là hành lang và còn ở ngoài
+  expect(secondsInZone(track('a', [...inNoFly, sample(2, 'danger', 40, 'corridor')]), 0.32)).toBeNull()
+})
+
+test('diễn biến: xuất hiện, đổi mức, mất dấu; mới nhất trước', () => {
   const events = levelEvents([
     track('UAV-01', [sample(0, 'watch'), sample(1, 'watch'), sample(2, 'danger', 0)]),
     track('UAV-02', [sample(1, 'warning')], true),
   ])
   expect(events.map((e) => [e.t_s, e.id, e.text, e.level])).toEqual([
     [3, 'UAV-01', 'vào vùng', 'danger'],
-    [2, 'UAV-02', 'mất tín hiệu', 'warning'],
+    [2, 'UAV-02', 'mất dấu', 'warning'],
     [2, 'UAV-02', 'xuất hiện', 'warning'],
     [1, 'UAV-01', 'xuất hiện', 'watch'],
   ])
@@ -102,6 +122,21 @@ test('chỉ ghi vào vùng khi trước đó còn ở ngoài', () => {
   expect(events(sample(0, 'warning', 0), sample(1, 'danger', 0))).toEqual([
     [1, 'xuất hiện', 'warning'],
     [2, 'tăng mức', 'danger'],
+  ])
+})
+
+test('từ vùng cấm bay vào hành lang ghi vào hành lang; trở ra là hạ mức, không phải vào vùng', () => {
+  const inside = [
+    sample(0, 'watch', 9, 'no_fly'),
+    sample(1, 'warning', 0, 'no_fly'),
+    sample(2, 'danger', 0, 'corridor'),
+  ]
+  const out = [3, 4].map((cpi) => sample(cpi, 'warning', 0, 'no_fly'))
+  expect(events(...inside, ...out)).toEqual([
+    [1, 'xuất hiện', 'watch'],
+    [2, 'vào vùng', 'warning'],
+    [3, 'vào hành lang', 'danger'],
+    [4, 'hạ mức', 'warning'],
   ])
 })
 

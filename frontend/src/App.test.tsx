@@ -56,7 +56,40 @@ test('banner nêu số UAV khẩn và tự chọn mục tiêu ưu tiên', async 
   expect(banner.textContent).toContain('3 UAV khẩn')
   expect(banner.textContent).toContain('Ưu tiên: UAV-01 đã vào vùng cấm · còn 2 mục tiêu khác')
   expect(screen.getByRole('heading', { name: 'UAV-01 đang chọn' })).toBeDefined()
-  expect(row('UAV-30').textContent).toContain('Mất tín hiệu')
+  expect(row('UAV-30').textContent).toContain('Mất dấu')
+})
+
+test('mức Khẩn gợi ý theo quy trình và ghi rõ phạm vi PoC', async () => {
+  await openAtEnd()
+  expect(screen.getByText(/báo ngay người có thẩm quyền theo quy trình QĐ 824\/QĐ-CHK/)).toBeDefined()
+  expect(screen.getByText(/PoC chỉ phát hiện, cảnh báo, ghi nhận/)).toBeDefined()
+})
+
+test('vùng quyết định mức là hành lang thì banner, thẻ chi tiết và diễn biến gọi đúng tên', async () => {
+  const { meta, tracks, alerts } = fixtureFiles(1)
+  const zones = [
+    { ...meta.zones[0], kind: 'no_fly' },
+    { ...meta.zones[0], id: 'Z-COR', name: 'Hành lang 07/25', kind: 'corridor' },
+  ]
+  const files: Record<string, unknown> = {
+    'data/mock/meta.json': { ...meta, zones },
+    'data/mock/tracks.json': tracks,
+    // giây 42 trở đi UAV-01 ở mức khan do hành lang; 50 m là đang được dự báo sẽ vào
+    'data/mock/alerts.json': alerts.map((a) =>
+      a.level === 'khan' ? { ...a, zone_id: 'Z-COR', distance_m: a.t < 50 ? 50 : 0 } : a,
+    ),
+  }
+  vi.stubGlobal('fetch', async (url: string) => Response.json(files[url]))
+  render(<App />)
+  await screen.findByText('bản đồ')
+  const at = (t_s: number) => act(() => useRunStore.getState().seek(t_s))
+  act(() => useRunStore.getState().togglePlay())
+  at(45)
+  expect(screen.getByRole('status').textContent).toContain('cách hành lang cất hạ cánh 50 m')
+  expect(screen.getByText('Cách hành lang cất hạ cánh')).toBeDefined()
+  at(60)
+  expect(screen.getByRole('status').textContent).toContain('đã vào hành lang cất hạ cánh')
+  expect(screen.getByText('Trong hành lang')).toBeDefined()
 })
 
 test('Xác nhận đổi trạng thái, banner sang mục chưa xác nhận, Kế tiếp chọn nó', async () => {

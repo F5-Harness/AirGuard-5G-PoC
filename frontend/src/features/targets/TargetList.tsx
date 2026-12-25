@@ -8,7 +8,7 @@ import { CARD, meters } from '../format'
 import { groupByLevel, markOf, type Marks } from '../monitor/model'
 
 function status(s: TrackState, marks: Marks) {
-  if (s.lost) return 'Mất tín hiệu'
+  if (s.lost) return 'Mất dấu'
   const kind = markOf(s, marks)
   if (kind) return kind === 'ack' ? 'Đã xác nhận' : 'Báo giả'
   return s.current.level === 'watch' ? '—' : 'Chưa xác nhận'
@@ -84,7 +84,11 @@ export function TargetList({ states }: { states: TrackState[] }) {
             <tr className="border-b-2 border-accent">
               <th className="px-2 py-1.5">Mã UAV</th>
               <th>Mức cảnh báo</th>
-              <th>Cách vùng</th>
+              <th>
+                Cách vùng/
+                <br />
+                hành lang
+              </th>
               <th>Trạng thái</th>
             </tr>
           </thead>
@@ -98,7 +102,7 @@ export function TargetList({ states }: { states: TrackState[] }) {
                     <th
                       colSpan={4}
                       scope="rowgroup"
-                      className={`sticky top-7 px-2 py-1.5 ${colors}`}
+                      className={`sticky top-8 px-2 py-1.5 ${colors}`}
                     >
                       {symbol} {label} · {states.length}
                     </th>
@@ -109,7 +113,7 @@ export function TargetList({ states }: { states: TrackState[] }) {
                       ref={s.id === selectedId ? selectedRow : null}
                       aria-selected={s.id === selectedId}
                       onClick={() => select(s.id)}
-                      className="h-10 scroll-mt-14 cursor-pointer border-b border-line aria-selected:bg-accent/15 aria-selected:outline aria-selected:outline-accent"
+                      className="h-10 scroll-mt-16 cursor-pointer border-b border-line aria-selected:bg-accent/15 aria-selected:outline aria-selected:outline-accent"
                     >
                       <td className="px-2 font-mono font-bold">
                         <button type="button" className="cursor-pointer">

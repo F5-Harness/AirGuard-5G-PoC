@@ -58,8 +58,22 @@ export function heading(vx_mps: number, vy_mps: number): string {
   return HEADINGS[(Math.round(fromNorth / (Math.PI / 4)) + 8) % 8]
 }
 
-export function secondsInZone({ history }: TrackState, cpi_s: number): number | null {
-  const lastOutside = history.findLastIndex((s) => s.distance_m > 0)
+// Tên vùng quyết định mức, dùng trong câu
+export const zoneLabel = ({ zone_kind }: Sample) =>
+  zone_kind === 'corridor'
+    ? 'hành lang cất hạ cánh'
+    : zone_kind === 'no_fly'
+      ? 'vùng cấm bay'
+      : 'vùng cấm'
+
+// `distance_m` chỉ tính theo phương ngang. Hành lang là khối 3D nên khoảng cách 0 mà mức
+// chưa phải Khẩn nghĩa là UAV đang ở trên trần, không phải ở trong.
+export const isInside = (s: Sample) =>
+  s.distance_m === 0 && (s.zone_kind !== 'corridor' || s.level === 'danger')
+
+// Thời gian liên tục ở trong vùng đang quyết định mức
+export function secondsInZone({ history, current }: TrackState, cpi_s: number): number | null {
+  const lastOutside = history.findLastIndex((s) => !isInside(s) || s.zone_id !== current.zone_id)
   const inside = history.length - 1 - lastOutside
   return inside === 0 ? null : inside * cpi_s
 }
@@ -81,13 +95,16 @@ function levelChanges(id: string, history: Sample[]): LevelEvent[] {
   const log = (i: number, level: Level) => {
     const s = history[i]
     const previous = history[i - 1]
+    const entered = isInside(s) && !(previous && isInside(previous) && previous.zone_id === s.zone_id)
     const text = !logged
       ? 'xuất hiện'
-      : previous.distance_m > 0 && s.distance_m === 0
-        ? 'vào vùng'
-        : rank(level) > rank(logged)
+      : rank(level) < rank(logged)
+        ? 'hạ mức'
+        : !entered
           ? 'tăng mức'
-          : 'hạ mức'
+          : s.zone_kind === 'corridor'
+            ? 'vào hành lang'
+            : 'vào vùng'
     events.push({ t_s: s.t_s, id, level, text })
     logged = level
   }
@@ -121,7 +138,7 @@ export function levelEvents(states: TrackState[]): LevelEvent[] {
     .flatMap(({ id, history, lost, current }) => {
       const changes = levelChanges(id, history)
       if (lost) {
-        changes.push({ t_s: current.t_s, id, level: current.level, text: 'mất tín hiệu' })
+        changes.push({ t_s: current.t_s, id, level: current.level, text: 'mất dấu' })
       }
       return changes
     })

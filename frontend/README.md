@@ -27,7 +27,7 @@ Mở địa chỉ Vite in ra. Tham số trên URL:
 
 Giao diện đọc **schema 2**. Nếu lệnh mock của nhánh đang dùng còn sinh schema 1 (PR #61 chưa merge), trang sẽ báo lỗi `schema_version`; khi đó dùng `?fixture=30` hoặc sinh mock từ nhánh của #61. `public/data/` không commit.
 
-Bản đồ nền tải từ OpenFreeMap; không có mạng thì hiện nền trống.
+Bản đồ nền tải từ OpenFreeMap; không có mạng thì hiện nền trống và vẫn ghi nguồn OpenStreetMap.
 
 Nút "Góc nhìn 3D" (hoặc giữ chuột phải kéo) nghiêng bản đồ; khi nghiêng, mỗi UAV có đường gióng xuống mặt đất theo đúng độ cao. Vùng cấm vẫn là đa giác phẳng vì dữ liệu chưa có trần.
 

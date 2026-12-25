@@ -2,7 +2,7 @@ import { LEVEL_INFO } from '../../components/levels'
 import type { TrackState } from '../../data/select'
 import { useRunStore } from '../../data/store'
 import { meters } from '../format'
-import { byRisk, markOf, needsAck } from './model'
+import { byRisk, isInside, markOf, needsAck, zoneLabel } from './model'
 
 export function Banner({ states }: { states: TrackState[] }) {
   const marks = useRunStore((s) => s.marks)
@@ -13,21 +13,21 @@ export function Banner({ states }: { states: TrackState[] }) {
   const group = live.filter((s) => s.current.level === level).sort(byRisk)
   const first =
     group.find((s) => needsAck(s, marks)) ?? group.find((s) => markOf(s, marks) !== 'false')
-  // mục tiêu đang cảnh báo mà mất tín hiệu thì không được biến khỏi banner
+  // mục tiêu đang cảnh báo mà mất dấu thì không được biến khỏi banner
   const lost = states.filter((s) => s.lost && s.current.level !== 'watch')
   const tone = level ?? (lost.length > 0 ? 'danger' : 'watch')
 
   const title = level
     ? `${group.length} UAV ${LEVEL_INFO[level].label.toLowerCase()}`
     : lost.length > 0
-      ? 'Mất tín hiệu mục tiêu đang cảnh báo'
+      ? 'Mất dấu mục tiêu đang cảnh báo'
       : 'Không có cảnh báo'
 
   const where =
     first &&
-    (first.current.distance_m === 0
-      ? 'đã vào vùng cấm'
-      : `cách vùng cấm ${meters(first.current.distance_m)}`)
+    (isInside(first.current)
+      ? `đã vào ${zoneLabel(first.current)}`
+      : `cách ${zoneLabel(first.current)} ${meters(first.current.distance_m)}`)
 
   return (
     <section
@@ -49,7 +49,7 @@ export function Banner({ states }: { states: TrackState[] }) {
       </p>
       {lost.map((s) => (
         <p key={s.id} className="mt-1 text-sm text-ink">
-          {s.id} mất tín hiệu khi đang {LEVEL_INFO[s.current.level].label}
+          {s.id} mất dấu khi đang {LEVEL_INFO[s.current.level].label}
         </p>
       ))}
     </section>

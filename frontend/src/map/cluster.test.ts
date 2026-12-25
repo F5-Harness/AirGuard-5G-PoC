@@ -16,7 +16,7 @@ test('gom các mục Theo dõi ở sát nhau, giữ nguyên phần còn lại', 
 test.each([
   ['cảnh báo', at('b', 1, 'warning')],
   ['khẩn', at('b', 1, 'danger')],
-  ['mất tín hiệu', at('b', 1, 'watch', true)],
+  ['mất dấu', at('b', 1, 'watch', true)],
   ['đang chọn', at('sel', 1)],
 ])('không bao giờ gom mục %s', (_, special) => {
   const { singles, clusters } = clusterWatch([at('a', 0), special], 100, 'sel')

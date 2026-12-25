@@ -8,7 +8,7 @@ import { markOf, nextTarget } from './model'
 const ADVICE: Record<Level, string> = {
   watch: 'tiếp tục theo dõi',
   warning: 'xác nhận và chuẩn bị báo cáo',
-  danger: 'báo ngay người có thẩm quyền',
+  danger: 'báo ngay người có thẩm quyền theo quy trình QĐ 824/QĐ-CHK',
 }
 
 export function Actions({ target, states }: { target: TrackState; states: TrackState[] }) {
@@ -53,6 +53,9 @@ export function Actions({ target, states }: { target: TrackState; states: TrackS
           Kế tiếp →
         </button>
       </div>
+      <p className="mt-3 text-xs text-muted">
+        PoC chỉ phát hiện, cảnh báo, ghi nhận. Xác minh và tạm dừng khai thác: ngoài phạm vi.
+      </p>
     </section>
   )
 }

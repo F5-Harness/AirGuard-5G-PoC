@@ -1,6 +1,8 @@
 import type { Run } from '../data/schema'
 
-const M_PER_DEG_LAT = 111_320
+// Chu vi Trái Đất mà deck.gl dùng cho 'meter-offsets' (EARTH_CIRCUMFERENCE trong
+// @math.gl/web-mercator). Phải theo deck.gl, không theo WGS84, để phần tử HTML trùng chỗ với lớp vẽ.
+export const M_PER_DEG_LAT = 40.03e6 / 360
 
 // Đổi mét ENU sang [lon, lat] cho phần tử đặt trên bản đồ; lớp deck.gl vẽ thẳng bằng mét
 export function toLonLat({ lon_deg, lat_deg }: Run['meta']['origin']) {
