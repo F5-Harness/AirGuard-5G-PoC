@@ -1,36 +1,47 @@
-# Cấu hình chung cho mọi kịch bản.
-# Kịch bản trong config/scenarios/ chỉ ghi những khóa khác với tệp này.
-# Đọc trong code: airguard.io.config.load_scenario("S1")
+# Shared base configuration for all scenarios.
+# Scenario files in config/scenarios/ override only keys that differ from base.
+# Load via: airguard.io.config.load_scenario("S1")
 
 run:
-  seed: 7          # seed mặc định để chạy lại cho cùng kết quả
-  cpi_ms: 320      # độ dài một CPI (ms); xử lý mỗi CPI phải nhanh hơn mức này
+  seed: 7          # default seed for reproducible runs
+  cpi_ms: 320      # CPI duration (ms); per-CPI processing must stay below this budget
   output_dir: results
 
-channel:           # @pd-phuc: tham số bộ sinh kênh H[k, m]
-  carrier_hz: 3.75e+9
-  bandwidth_hz: 100.0e+6
+channel:           # V1 + Khuyen (#11): UL-SRS channel H[k, m] parameters (VN 100 MHz profile, band n78)
+  carrier_hz: 3.75e+9           # 3.75 GHz (center of 3700-3800 MHz block, lambda ~= 0.08 m)
+  bandwidth_hz: 100.0e+6        # 100 MHz (273 PRBs at 30 kHz SCS, 3GPP TS 38.101-1 Table 5.3.2-1)
   subcarrier_spacing_hz: 30.0e+3
-  tone_spacing_hz: 60.0e+3      # SRS comb-2
-  num_tones: 1632               # TẠM: 1632 hay 1584, xem #23
-  srs_period_s: 2.5e-3          # GIẢ ĐỊNH
-  srs_per_cpi: 128
-  snr_db_range: [-30.0, 0.0]
-  snr_db: -10.0                 # TẠM: SNR trung bình của echo trên từng mẫu H[k, m]
-  direct_to_echo_db: 30.0       # TẠM: đường thẳng mạnh hơn echo
-  gnb_antennas: 4               # ULA
+  srs_comb: 2                   # SRS comb-2 (K_TC = 2)
+  tone_spacing_hz: 60.0e+3      # K_TC * SCS = 60 kHz
+  num_tones: 1632               # m_SRS,0 = 272 PRBs, comb-2 (ETSI TS 138 211 Table 6.4.1.4.3-1, C_SRS=61..63; see #23)
+  srs_period_s: 2.5e-3          # ASSUMPTION: one SRS per 2.5 ms TDD period (not a commercial network default)
+  srs_per_cpi: 128              # T_CPI = 128 * 2.5 ms = 320 ms
+  snr_db_range: [-30.0, 0.0]    # pre-integration echo SNR sweep range (dB)
+  snr_db: -10.0                 # default per-sample echo SNR on H[k, m] (dB)
+  direct_to_echo_db: 30.0       # direct path power above echo (dB)
+  gnb_antennas: 4               # 4-element ULA at gNB
   antenna_spacing_wavelengths: 0.5
-  antenna_axis: [0.0, 1.0, 0.0] # TẠM: hướng dãy anten; góc tới 0 là hướng đông hoặc tây
-  # Tọa độ ENU (m), gốc ở mặt đất ngay dưới gNB
-  gnb_m: [0.0, 0.0, 25.0]       # TẠM
-  ues_m:                        # TẠM
+  antenna_axis: [0.0, 1.0, 0.0] # ULA axis along North (+y); boresight +x (East), theta = 0 broadside
+  # Local ENU frame (m): origin on the ground directly below gNB near Tan Son Nhat Airport
+  origin_wgs84:                 # WGS84 origin of ENU frame (shared with #28 and mock)
+    lat_deg: 10.8188
+    lon_deg: 106.6520
+    alt_m: 10.0                 # reference airport ground elevation (OSM ele = 10 m)
+  gnb_m: [0.0, 0.0, 25.0]       # gNB array phase center 25 m above ENU origin
+  ues_m:                        # 2 fixed SRS-transmitting UEs for 3D altitude observability
     - [-240.0, 0.0, 2.0]
     - [0.0, -240.0, 2.0]
-  reflectors:                   # TẠM: nhà ga, công trình; mạnh hơn echo bao nhiêu dB
+  reflectors:                   # static clutter scatterers (power relative to echo in dB)
     - {position_m: [150.0, 200.0, 20.0], to_echo_db: 20.0}
     - {position_m: [300.0, -150.0, 30.0], to_echo_db: 15.0}
     - {position_m: [-200.0, 350.0, 15.0], to_echo_db: 10.0}
-dsp: {}            # @PasserineVKK: SVD, Range-Doppler, CFAR
+
+dsp:               # @PasserineVKK: SVD, Range-Doppler, CFAR
+  range_doppler:
+    window: hann                # separable Hann window along tone and slow-time axes
+    range_fft_size: 4096        # zero-padded range IFFT length (>= num_tones; bin spacing ~= 1.22 m)
+    doppler_fft_size: 128       # slow-time Doppler FFT length (>= srs_per_cpi; bin spacing = 3.125 Hz)
+
 tracker: {}        # @PasserineVKK: Gauss-Newton, EKF, Hungarian
-geofence: {}       # @NgoHoangThaiDuong: tệp GeoJSON trong data/geo/, ngưỡng cảnh báo
-eval: {}           # @ThachTheStone: chỉ số, số lần Monte Carlo
+geofence: {}       # @NgoHoangThaiDuong: GeoJSON files in data/geo/, alert thresholds
+eval: {}           # @ThachTheStone: metrics, Monte Carlo runner
