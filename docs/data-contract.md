@@ -36,9 +36,9 @@ Mỗi lần chạy là một thư mục chứa các tệp JSON (UTF-8, không c�
 | `carrier_hz`, `srs_period_s` | float | Tần số sóng mang (Hz), chu kỳ SRS (s) |
 | `origin` | `{lat_deg, lon_deg}` | Lat/lon WGS84 của gốc ENU |
 | `gnb_m`, `ues_m`, `antenna_axis` | `[x, y, z]`, list `[x, y, z]`, `[x, y, z]` | Vị trí gNB, các UE (m), trục dãy anten |
-| `zones` | list `{id, name, polygon_m}` | Vùng cấm, ít nhất một vùng; `polygon_m` là đa giác khép kín `[[x, y], ...]` (m, ENU) |
+| `zones` | list `{id, name, polygon_m, kind?}` | Vùng cấm, ít nhất một vùng; `polygon_m` là đa giác khép kín `[[x, y], ...]` (m, ENU). `kind` tùy chọn: `no_fly` (vùng cấm bay) hoặc `corridor` (hành lang cất hạ cánh, khối 3D); không có `kind` là vùng một lớp như mock. Tham số 3D của hành lang (trần, mặt dốc) do geofence thêm vào hợp đồng khi làm logic cảnh báo 3D |
 | `alert_levels` | list str | Các mức cảnh báo theo thứ tự tăng dần |
-| `warn_distance_m` | float | Ngoài vùng và cách vùng ≤ mức này thì `canh_bao` |
+| `warn_distance_m` | float | Với vùng một lớp: ngoài vùng và cách vùng ≤ mức này thì `canh_bao` |
 | `files` | `{tên: tệp}` | Các tệp bảng của lần chạy |
 
 ### `truth.json`
@@ -88,18 +88,16 @@ Mỗi dòng của `tracks.json` có đúng một dòng ở đây, cùng `(cpi, t
 
 `zone_id` là vùng quyết định `level`: vùng cho mức cao nhất; bằng mức thì vùng gần hơn; vẫn bằng thì vùng đứng trước trong `meta.zones`. `distance_m` là khoảng cách tới đúng vùng đó, nên `level`, `zone_id` và `distance_m` của một dòng luôn nói về cùng một vùng. Với một vùng, hoặc khi mọi vùng dùng chung ngưỡng cảnh báo và không có trễ chuyển mức, vùng này cũng là vùng gần nhất.
 
-`distance_m = 0` (trong vùng) thì `level` luôn là `khan`; `Alert` báo lỗi nếu sai. Ngược lại, `khan` có thể đi kèm `distance_m > 0`: geofence có thể giữ mức `khan` một lúc sau khi track ra khỏi vùng, để mức không nhảy ở biên. Khi đó `zone_id` là vùng đang giữ mức. Không có trễ khi vào vùng: vào vùng là `khan` ngay. Giao diện hiển thị `level` và `distance_m` như Python ghi, không tự tính lại.
-
-Khi ghi tệp, làm tròn `distance_m` trước rồi mới tính `level` từ giá trị đã làm tròn, như mock. Làm ngược lại thì một khoảng cách dương rất nhỏ có thể bị làm tròn thành 0 trong khi `level` khác `khan`, và tệp sai hợp đồng.
+`level` không suy ra từ `distance_m`. `distance_m = 0` chỉ nói hình chiếu ngang của track nằm trong đa giác `zone_id`; mức do geofence quyết định theo vùng hai lớp. Ví dụ ở trong vùng cấm bay nhưng ngoài hành lang thì `canh_bao`, ở trên trần của hành lang 3D thì có thể chỉ là `theo_doi` (#61). Ngược lại, `khan` có thể đi kèm `distance_m > 0`: geofence có thể giữ mức `khan` một lúc sau khi track ra khỏi vùng, để mức không nhảy ở biên; khi đó `zone_id` là vùng đang giữ mức. `Alert` chỉ kiểm `distance_m` hữu hạn và ≥ 0. Giao diện hiển thị `level` và `distance_m` như Python ghi, không tự tính lại.
 
 | Cột | Kiểu | Ý nghĩa |
 |---|---|---|
 | `cpi` | int | Chỉ số CPI, cùng dòng track được đánh giá |
 | `t` | float | Thời điểm (s), cuối CPI: `(cpi + 1) * meta.cpi_s` |
 | `track_id` | int | Track được cảnh báo |
-| `level` | str | `theo_doi`, `canh_bao` hoặc `khan` (trong vùng cấm, hoặc vừa ra khỏi vùng nếu geofence giữ mức) |
+| `level` | str | `theo_doi`, `canh_bao` hoặc `khan`, do geofence quyết định (xem trên) |
 | `zone_id` | str | `id` trong `meta.zones` của vùng quyết định `level` (xem trên) |
-| `distance_m` | float | Khoảng cách ngang (m) từ track tới vùng `zone_id`, ≥ 0; bằng 0 khi ở trong vùng |
+| `distance_m` | float | Khoảng cách ngang (m) từ track tới đa giác `zone_id`, ≥ 0; bằng 0 khi hình chiếu ngang nằm trong đa giác |
 
 ### `rd_raw.json`, `rd_svd.json`
 
@@ -132,7 +130,7 @@ Tham số nằm trong [config/mock.yaml](../config/mock.yaml): 60 s, CPI 0,32 s 
 
 Mục tiêu thấy được lúc nào thì ghi ở `scenario.targets[].visible_s`. Ngoài lúc đó, mục tiêu không có detection, track, alert hay đỉnh trên bản đồ RD, nhưng vẫn có truth. Bản đồ Range-Doppler có ở CPI 0, 93, 186; ở CPI 0 chưa có đỉnh của mục tiêu 2. Tổng dung lượng khoảng 2,1 MB, trong đó `rd_raw.json` và `rd_svd.json` mỗi tệp khoảng 0,9 MB.
 
-Mock dựng phát hiện từ hình học đúng tại giữa CPI cộng nhiễu Gauss (độ lệch chuẩn trong `mock.noise`); track là truth cuối CPI cộng nhiễu; `distance_m` tính từ chính các dòng `tracks.json` đã làm tròn rồi làm tròn tiếp, và `level` tính từ `distance_m` đó, nên `alerts.json` khớp `tracks.json` và khớp chính nó. Mock không có trễ chuyển mức: `khan` khi và chỉ khi `distance_m = 0`. Đỉnh mục tiêu trên bản đồ là đỉnh Gauss có độ lệch chuẩn `mock.rd.peak_width_bins` ô theo cả hai chiều.
+Mock dựng phát hiện từ hình học đúng tại giữa CPI cộng nhiễu Gauss (độ lệch chuẩn trong `mock.noise`); track là truth cuối CPI cộng nhiễu; `distance_m` tính từ chính các dòng `tracks.json` đã làm tròn rồi làm tròn tiếp, và `level` tính từ `distance_m` đó, nên `alerts.json` khớp `tracks.json` và khớp chính nó. Mock dùng vùng một lớp (không có `kind`) và không có trễ chuyển mức: `khan` khi và chỉ khi `distance_m = 0`. Đỉnh mục tiêu trên bản đồ là đỉnh Gauss có độ lệch chuẩn `mock.rd.peak_width_bins` ô theo cả hai chiều.
 
 Vùng cấm và gốc lat/lon trong mock là **tạm**, chờ #11 và #28. Không dùng mock để báo số liệu. Không commit thư mục kết quả (`results/` và `frontend/public/data/` đã nằm trong `.gitignore`). Lệnh ghi đè các tệp trong danh sách bảng nhưng không xóa tệp khác có sẵn trong thư mục: đổi tên bảng thì xóa thư mục cũ trước khi chạy.
 
@@ -141,4 +139,4 @@ Vùng cấm và gốc lat/lon trong mock là **tạm**, chờ #11 và #28. Khôn
 | `schema_version` | Thay đổi |
 |---|---|
 | 1 | Bản đầu (#17) |
-| 2 | #60: `Alert` thêm `cpi`, `zone_id`, `distance_m`; quy ước vòng đời track; detection, track, alert chỉ có khi mục tiêu được phát hiện. Đọc v1 thì ghép alert với track bằng `t`; v2 ghép bằng `(cpi, track_id)` |
+| 2 | #60: `Alert` thêm `cpi`, `zone_id`, `distance_m`; quy ước vòng đời track; detection, track, alert chỉ có khi mục tiêu được phát hiện. Đọc v1 thì ghép alert với track bằng `t`; v2 ghép bằng `(cpi, track_id)`. #61: `level` không ràng buộc theo `distance_m` (vùng hai lớp); `meta.zones[].kind` tùy chọn |

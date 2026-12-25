@@ -36,15 +36,15 @@ make app          # mở giao diện Streamlit tại http://localhost:8501
 
 ```
 src/airguard/
-├── channel/    bộ sinh kênh H[k, m]             V1 (chưa chốt)
+├── channel/    bộ sinh kênh H[k, m]             @pd-phuc
 ├── dsp/        SVD, Range-Doppler, CFAR         @PasserineVKK
 ├── tracker/    Gauss-Newton, EKF, Hungarian     @PasserineVKK
-├── geofence/   vùng cấm, mức cảnh báo           @pd-phuc
+├── geofence/   vùng cấm, mức cảnh báo           @NgoHoangThaiDuong
 ├── io/         schema, đọc ghi dữ liệu, config  @ThachTheStone
 └── eval/       chỉ số, runner Monte Carlo       @ThachTheStone
-app/            giao diện Streamlit              @pd-phuc
+app/            giao diện Streamlit              @NgoHoangThaiDuong
 config/         base.yaml + scenarios/S1..S4.yaml
-data/geo/       GeoJSON vùng cấm Tân Sơn Nhất    @pd-phuc
+data/geo/       GeoJSON vùng cấm Tân Sơn Nhất    @NgoHoangThaiDuong
 tests/          pytest, đặt tên test_<mô-đun>_<chủ đề>.py
 results/        kết quả chạy, không commit (đã có trong .gitignore)
 ```
@@ -68,7 +68,7 @@ Kiểu dữ liệu nằm trong [src/airguard/types.py](src/airguard/types.py), n
 - `simulate(cfg, rng, t_start)` → kênh `H` phức, shape `(U, N, K, M)`: UE, anten gNB, tone SRS, lần SRS trong một CPI.
 - `detect(H, cfg, cpi)` → `list[Detection(cpi, ue_id, r_bi, rdot_bi, theta, power_db)]`: `r_bi` = R1 + R2 (m), `rdot_bi` (m/s), `theta` góc tới (rad), `power_db` (dB so với nền nhiễu của bản đồ Range-Doppler); đo trên cả CPI, tham chiếu giữa CPI.
 - `track(detections, cfg)` → `list[Track(track_id, cpi, x, y, z, vx, vy, vz)]`: vị trí (m) và vận tốc (m/s) ENU.
-- `assess(tracks, cfg)` → `list[Alert(cpi, t, track_id, level, zone_id, distance_m)]`: mỗi trạng thái track một `Alert`; `t` (s) là cuối CPI, `level` ∈ `theo_doi`, `canh_bao`, `khan`, `distance_m` (m) tới vùng `zone_id` quyết định mức, bằng 0 trong vùng. Track ở trong vùng thì mức phải là `khan` (chi tiết: [docs/data-contract.md](docs/data-contract.md)).
+- `assess(tracks, cfg)` → `list[Alert(cpi, t, track_id, level, zone_id, distance_m)]`: mỗi trạng thái track một `Alert`; `t` (s) là cuối CPI, `level` ∈ `theo_doi`, `canh_bao`, `khan`, `distance_m` (m) tới vùng `zone_id` quyết định mức, bằng 0 khi hình chiếu ngang nằm trong vùng. Mức do geofence quyết định, không suy ra từ `distance_m` (chi tiết: [docs/data-contract.md](docs/data-contract.md)).
 - Bước nào chưa có hàm thật thì lấy hàm giả trong [src/airguard/stubs.py](src/airguard/stubs.py). Có hàm thật cùng chữ ký thì đổi dòng import trong `pipeline.py`.
 
 ## Quy trình làm việc

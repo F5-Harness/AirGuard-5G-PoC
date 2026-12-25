@@ -25,8 +25,9 @@ Giới hạn của phép kiểm, cần biết khi chỉnh ngưỡng:
   ``n_alerts``); ``tracker`` hay ``geofence`` lỗi thì chỉ bị bắt khi chúng ném ngoại lệ.
 * Sai thời điểm dưới khoảng một CPI không bị bắt: trong một CPI ``r_bi`` đổi vài mét, nhỏ
   hơn ``r_bi_tol_m``.
-* Kịch bản có ``|rdot_bi|`` sát ``λ · prf / 2`` (S1 ở 8 m/s, #58) thì đảo dấu Doppler chỉ
-  lệch ``λ · prf - 2|rdot_bi|`` sau khi tính vòng, có thể lọt ngưỡng ``rdot_bi_tol_mps``.
+* Kịch bản có ``|rdot_bi|`` sát ``λ · prf / 2`` (như S1 cũ bay 8 m/s, #58) thì đảo dấu Doppler
+  chỉ lệch ``λ · prf - 2|rdot_bi|`` sau khi tính vòng, có thể lọt ``rdot_bi_tol_mps``. S1 hiện
+  tại (7 m/s) lệch ≥ 4,2 m/s.
 """
 
 from __future__ import annotations

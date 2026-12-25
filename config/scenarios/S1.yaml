@@ -2,7 +2,11 @@
 scenario:
   id: S1
   name: "S1"
-  description: "TODO: mô tả kịch bản S1"
+  description: "Một UAV bay thẳng từ ngoài vùng cấm vào hành lang cất hạ cánh"
+  duration_s: 60.0
+  uav:                              # TẠM: hướng bay chờ đa giác vùng cấm (#28)
+    start_m: [800.0, 0.0, 120.0]
+    velocity_mps: [-7.0, 0.0, 0.0]
 
 # Ví dụ ghi đè một khóa trong base.yaml:
 # run:

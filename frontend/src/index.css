@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+/* Token giao diện. Ý nghĩa và cách dùng: docs/ux/design-tokens.md */
+@theme {
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-canvas: #050b16;
+  --color-surface: #0b1a33;
+  --color-line: #1e3a5f;
+  --color-ink: #e6f1ff;
+  --color-muted: #93a9c9;
+  --color-accent: #22d3ee;
+  --color-on-accent: #04121f;
+
+  --color-danger: #ff5c72;
+  --color-danger-soft: #3a0d1c;
+  --color-danger-ink: #ff8a9b;
+  --color-warning: #fbbf24;
+  --color-warning-soft: #33250a;
+  --color-warning-ink: #fbbf24;
+  --color-watch: #60a5fa;
+  --color-watch-soft: #0c2247;
+  --color-watch-ink: #7ab8ff;
+  --color-on-level: #04121f;
+
+  --radius-card: 1.125rem;
+  --shadow-card: 0 24px 60px rgb(0 0 0 / 0.6);
+}
+
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}

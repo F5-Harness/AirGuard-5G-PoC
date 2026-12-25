@@ -9,10 +9,16 @@ Cần biết gì thì mở file nào. Mỗi chủ đề một file nguồn: sử
 | Checklist mỗi phiên làm việc (người và AI agent) | [AGENTS.md](../AGENTS.md) |
 | Ràng buộc cho AI agent | [SOUL.md](../SOUL.md) |
 | Viết test, mức rủi ro PR, baseline hồi quy, CI | [TESTING.md](TESTING.md) |
+| Wireframe 3 màn hình | [Giám sát](ux/01-giam-sat.png), [Phân tích tín hiệu](ux/02-phan-tich-tin-hieu.png), [Phát lại](ux/03-phat-lai.png) |
 | Tệp, cột, đơn vị của dữ liệu giữa Python và giao diện; mock run | [data-contract.md](data-contract.md) |
 | Bộ skill, agent và cấu hình Claude Code của nhóm | [.claude/README.md](../.claude/README.md) |
+| Hồ sơ dự thi, mục 5: vai trò của 5G | [ho-so/muc-5-vai-tro-5g.md](ho-so/muc-5-vai-tro-5g.md) |
 | Dữ liệu GeoJSON vùng cấm | [data/geo/README.md](../data/geo/README.md) |
+| Vì sao giao diện dùng React thay vì Streamlit | [adr/0002-ui-stack.md](adr/0002-ui-stack.md) |
 | Ai phụ trách mô-đun nào | [.github/CODEOWNERS](../.github/CODEOWNERS) |
+| Màu, font, mức cảnh báo và cách chạy front-end | [ux/design-tokens.md](ux/design-tokens.md) |
+| Checklist hồ sơ dự thi, câu hỏi gửi BTC | [ho-so/checklist.md](ho-so/checklist.md) |
+| Dàn ý và phân công viết thuyết minh | [ho-so/thuyet-minh.md](ho-so/thuyet-minh.md) |
 
 Thư mục dùng khi có nội dung:
 

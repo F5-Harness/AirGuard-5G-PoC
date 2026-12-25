@@ -7,18 +7,39 @@ run:
   cpi_ms: 320      # độ dài một CPI (ms); xử lý mỗi CPI phải nhanh hơn mức này
   output_dir: results
 
-channel: {}        # V1: tham số bộ sinh kênh H[k, m]
+channel:           # @pd-phuc: tham số bộ sinh kênh H[k, m]
+  carrier_hz: 3.75e+9
+  bandwidth_hz: 100.0e+6
+  subcarrier_spacing_hz: 30.0e+3
+  tone_spacing_hz: 60.0e+3      # SRS comb-2
+  num_tones: 1632               # TẠM: 1632 hay 1584, xem #23
+  srs_period_s: 2.5e-3          # GIẢ ĐỊNH
+  srs_per_cpi: 128
+  snr_db_range: [-30.0, 0.0]
+  snr_db: -10.0                 # TẠM: SNR trung bình của echo trên từng mẫu H[k, m]
+  direct_to_echo_db: 30.0       # TẠM: đường thẳng mạnh hơn echo
+  gnb_antennas: 4               # ULA
+  antenna_spacing_wavelengths: 0.5
+  antenna_axis: [0.0, 1.0, 0.0] # TẠM: hướng dãy anten; góc tới 0 là hướng đông hoặc tây
+  # Tọa độ ENU (m), gốc ở mặt đất ngay dưới gNB
+  gnb_m: [0.0, 0.0, 25.0]       # TẠM
+  ues_m:                        # TẠM
+    - [-240.0, 0.0, 2.0]
+    - [0.0, -240.0, 2.0]
+  reflectors:                   # TẠM: nhà ga, công trình; mạnh hơn echo bao nhiêu dB
+    - {position_m: [150.0, 200.0, 20.0], to_echo_db: 20.0}
+    - {position_m: [300.0, -150.0, 30.0], to_echo_db: 15.0}
+    - {position_m: [-200.0, 350.0, 15.0], to_echo_db: 10.0}
 dsp: {}            # @PasserineVKK: SVD, Range-Doppler, CFAR
 tracker: {}        # @PasserineVKK: Gauss-Newton, EKF, Hungarian
-geofence: {}       # @pd-phuc: tệp GeoJSON trong data/geo/, ngưỡng cảnh báo
+geofence: {}       # @NgoHoangThaiDuong: tệp GeoJSON trong data/geo/, ngưỡng cảnh báo
 eval:              # @ThachTheStone: chỉ số, số lần Monte Carlo
   smoke:           # kiểm thử khói trong CI (#2): python -m airguard.eval.smoke --scenario S1
     duration_s: 3.2        # 10 CPI đầu của kịch bản; giữ bước CI dưới 30 s
     r_bi_tol_m: 9.0        # TẠM: ≈ 3 ô quãng đường (c / 100 MHz ≈ 3 m)
     # TẠM: ≈ 2 ô Doppler (λ / CPI = 0,08 m / 0,32 s = 0,25 m/s); phải < λ · prf / 2 ≈ 16 m/s.
-    # Khi |rdot_bi| sát 16 m/s (S1 ở 8 m/s, #58), đảo dấu Doppler chỉ lệch 32 - 2|rdot_bi|
-    # sau khi tính vòng: S1 hiện tại lệch 0,2 m/s ở UE0, 0,9 m/s ở UE1. Smoke chỉ bắt được
-    # lỗi đảo dấu khi ngưỡng này < 0,9 và min_hit_ratio > 0,5; chỉnh thì kiểm lại.
+    # Đảo dấu Doppler lệch |32 - 2|rdot_bi|| m/s sau khi tính vòng: S1 (7 m/s) lệch ≥ 4,2 m/s
+    # nên bị bắt; kịch bản có |rdot_bi| sát 16 m/s (S1 cũ, 8 m/s, #58) thì có thể lọt.
     rdot_bi_tol_mps: 0.5
     min_hit_ratio: 0.8     # TẠM: tỉ lệ cặp (CPI, UE) tối thiểu có phát hiện trúng UAV
     max_false_per_pair: 20 # TẠM: số phát hiện không khớp UAV trung bình mỗi cặp (CPI, UE)
