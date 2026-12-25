@@ -101,7 +101,8 @@ class Track:
     """Trạng thái ước lượng của một mục tiêu tại cuối một CPI.
 
     Attributes:
-        track_id: mã track, đếm từ 0, giữ nguyên qua các CPI.
+        track_id: mã track, đếm từ 0, giữ nguyên qua các CPI và không dùng lại trong một
+            lần chạy: track mất rồi bắt lại thì có mã mới.
         cpi: chỉ số CPI của trạng thái này.
         x, y, z: vị trí ENU (m).
         vx, vy, vz: vận tốc ENU (m/s).
@@ -125,22 +126,48 @@ class Track:
 
 @dataclass(frozen=True, slots=True)
 class Alert:
-    """Mức cảnh báo của một track tại một thời điểm.
+    """Mức cảnh báo của một track tại cuối một CPI, so với vùng ``zone_id`` quyết định mức.
 
     Attributes:
-        t: thời điểm (s) tính từ đầu lần chạy.
+        cpi: chỉ số CPI, cùng ``cpi`` với dòng ``Track`` được đánh giá.
+        t: thời điểm (s) tính từ đầu lần chạy, cuối CPI: ``(cpi + 1) * cpi_duration_s(cfg)``.
         track_id: track được cảnh báo.
         level: một trong ``ALERT_LEVELS``.
+        zone_id: mã vùng cấm quyết định ``level``: vùng cho mức cao nhất; bằng mức thì vùng
+            gần hơn; vẫn bằng thì vùng đứng trước trong danh sách vùng.
+        distance_m: khoảng cách ngang (m) từ track tới đa giác của vùng ``zone_id``; 0 khi
+            hình chiếu ngang của track nằm trong đa giác.
+
+    ``level`` không suy ra từ ``distance_m``: geofence quyết định mức theo vùng hai lớp. Ví
+    dụ ``distance_m == 0`` mà ``level`` là ``"canh_bao"`` khi track ở trong vùng cấm bay
+    nhưng ngoài hành lang cất hạ cánh, hay ``"theo_doi"`` khi track ở trên trần của hành lang
+    3D. Ngược lại geofence có thể giữ ``"khan"`` một lúc sau khi track ra khỏi vùng để mức
+    không nhảy ở biên; khi đó ``zone_id`` là vùng đang giữ mức.
     """
 
+    cpi: int
     t: float
     track_id: int
     level: AlertLevel
+    zone_id: str
+    distance_m: float
 
     def __post_init__(self) -> None:
+        _set(self, "cpi", _index("cpi", self.cpi))
         _set(self, "t", _finite("t", self.t))
         if self.t < 0:
             raise ValueError(f"t phải ≥ 0, nhận {self.t!r}")
         _set(self, "track_id", _index("track_id", self.track_id))
         if self.level not in ALERT_LEVELS:
             raise ValueError(f"level phải thuộc {ALERT_LEVELS}, nhận {self.level!r}")
+        _set(self, "level", str(self.level))
+        if not isinstance(self.zone_id, str):
+            raise TypeError(
+                f"zone_id phải là chuỗi, nhận {type(self.zone_id).__name__} {self.zone_id!r}"
+            )
+        if not self.zone_id.strip():
+            raise ValueError(f"zone_id không được rỗng, nhận {self.zone_id!r}")
+        _set(self, "zone_id", str(self.zone_id))
+        _set(self, "distance_m", _finite("distance_m", self.distance_m))
+        if self.distance_m < 0:
+            raise ValueError(f"distance_m phải ≥ 0, nhận {self.distance_m!r}")

@@ -12,6 +12,7 @@ Tài liệu này nói test gì, viết test thế nào, và mỗi PR phải ki�
 | `uv run pytest -m "slow or perf"` | | Đổi thuật toán, trước PR phát hành |
 | `make cov` | `uv run pytest --cov --cov-report=term-missing` | Xem dòng nào chưa có test |
 | `make check` | `make lint`, `make test`, rồi `uv run python -m airguard --scenario S1 --seed 7` cho S1–S4 | Sửa pipeline hoặc `config/` |
+| `uv run python -m airguard.eval.smoke --scenario S1 --seed 7` | | Kiểm thử khói: chạy `eval.smoke.duration_s` giây đầu của S1, thoát mã 1 nếu tỉ lệ cặp (CPI, UE) phát hiện trúng UAV dưới `eval.smoke.min_hit_ratio` hoặc phát hiện sai trung bình mỗi cặp vượt `eval.smoke.max_false_per_pair`. Chỉ kiểm phát hiện, chưa kiểm track |
 
 ## 2. Loại test
 
@@ -84,7 +85,7 @@ Số kém đi cũng ghi, kèm lý do chấp nhận hoặc issue theo dõi.
 | Job | Khi nào | Làm gì |
 |---|---|---|
 | `lint` | Mọi PR, push lên `dev`, `main` | `make lint`: ruff, định dạng, tệp lớn, YAML, khóa bí mật |
-| `test` | như trên | `make cov` (mọi test, kèm độ phủ), rồi chạy S1–S4 với seed 7 |
+| `test` | như trên | `make cov` (mọi test, kèm độ phủ), chạy S1–S4 với seed 7, rồi kiểm thử khói S1 seed 7 (bước tự bật khi có `src/airguard/eval/smoke.py`) |
 | `pr-title` | Mọi PR | Tiêu đề đúng Conventional Commits |
 | `source-branch` | PR vào `main` | Chỉ nhận PR từ `dev` hoặc `hotfix/*` |
 | `close-issues` | Push lên `dev` | Đóng issue ghi `Closes #`/`Fixes #` trong commit (squash commit chứa mô tả PR) |

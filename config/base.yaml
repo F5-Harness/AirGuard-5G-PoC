@@ -33,4 +33,13 @@ channel:           # @pd-phuc: tham số bộ sinh kênh H[k, m]
 dsp: {}            # @PasserineVKK: SVD, Range-Doppler, CFAR
 tracker: {}        # @PasserineVKK: Gauss-Newton, EKF, Hungarian
 geofence: {}       # @NgoHoangThaiDuong: tệp GeoJSON trong data/geo/, ngưỡng cảnh báo
-eval: {}           # @ThachTheStone: chỉ số, số lần Monte Carlo
+eval:              # @ThachTheStone: chỉ số, số lần Monte Carlo
+  smoke:           # kiểm thử khói trong CI (#2): python -m airguard.eval.smoke --scenario S1
+    duration_s: 3.2        # 10 CPI đầu của kịch bản; giữ bước CI dưới 30 s
+    r_bi_tol_m: 9.0        # TẠM: ≈ 3 ô quãng đường (c / 100 MHz ≈ 3 m)
+    # TẠM: ≈ 2 ô Doppler (λ / CPI = 0,08 m / 0,32 s = 0,25 m/s); phải < λ · prf / 2 ≈ 16 m/s.
+    # Đảo dấu Doppler lệch |32 - 2|rdot_bi|| m/s sau khi tính vòng: S1 (7 m/s) lệch ≥ 4,2 m/s
+    # nên bị bắt; kịch bản có |rdot_bi| sát 16 m/s (S1 cũ, 8 m/s, #58) thì có thể lọt.
+    rdot_bi_tol_mps: 0.5
+    min_hit_ratio: 0.8     # TẠM: tỉ lệ cặp (CPI, UE) tối thiểu có phát hiện trúng UAV
+    max_false_per_pair: 20 # TẠM: số phát hiện không khớp UAV trung bình mỗi cặp (CPI, UE)

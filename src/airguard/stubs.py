@@ -70,10 +70,29 @@ def track(detections: Sequence[Detection], cfg: dict[str, Any]) -> list[Track]:
     return [Track(track_id=0, cpi=c, x=0.0, y=0.0, z=0.0, vx=0.0, vy=0.0, vz=0.0) for c in cpis]
 
 
-def assess(tracks: Sequence[Track], cfg: dict[str, Any]) -> list[Alert]:
-    """Đánh giá giả: mỗi trạng thái track cho một ``Alert`` mức ``"theo_doi"``.
+STUB_ZONE_ID = "STUB"
+"""Mã của vùng cấm giả mà ``assess`` dùng: một điểm ở gốc ENU, không phải vùng thật."""
 
-    ``Alert.t`` là thời điểm cuối CPI (s): ``(cpi + 1) * cpi_duration_s(cfg)``.
+
+def assess(tracks: Sequence[Track], cfg: dict[str, Any]) -> list[Alert]:
+    """Đánh giá giả: mỗi trạng thái track cho một ``Alert`` so với vùng giả ``STUB_ZONE_ID``.
+
+    Vùng giả là điểm gốc ENU: ``distance_m`` là khoảng cách ngang (m) từ track tới gốc;
+    track ở đúng gốc thì ``"khan"``, còn lại ``"theo_doi"``. ``Alert.t`` là cuối CPI (s):
+    ``(cpi + 1) * cpi_duration_s(cfg)``.
     """
     cpi_s = cpi_duration_s(cfg)
-    return [Alert(t=(tr.cpi + 1) * cpi_s, track_id=tr.track_id, level="theo_doi") for tr in tracks]
+    alerts = []
+    for tr in tracks:
+        distance_m = float(np.hypot(tr.x, tr.y))
+        alerts.append(
+            Alert(
+                cpi=tr.cpi,
+                t=(tr.cpi + 1) * cpi_s,
+                track_id=tr.track_id,
+                level="khan" if distance_m == 0 else "theo_doi",
+                zone_id=STUB_ZONE_ID,
+                distance_m=distance_m,
+            )
+        )
+    return alerts
