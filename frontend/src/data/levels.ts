@@ -1,7 +1,8 @@
-import type { Level } from '../components/AlertBadge'
+import type { Level } from './schema'
 
 // Mức cảnh báo theo hợp đồng dữ liệu (docs/data-contract.md)
-export type ContractLevel = 'theo_doi' | 'canh_bao' | 'khan'
+export const CONTRACT_LEVELS = ['theo_doi', 'canh_bao', 'khan'] as const
+export type ContractLevel = (typeof CONTRACT_LEVELS)[number]
 
 const UI_LEVELS: Record<ContractLevel, Level> = {
   theo_doi: 'watch',
