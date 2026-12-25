@@ -13,7 +13,7 @@ SOUL.md, AGENTS.md và CONTRIBUTING.md thắng mọi skill. Khi skill bảo làm
 
 - Không tự commit, push hay merge khi người dùng chưa yêu cầu. Không thêm dòng ghi công AI (`Co-Authored-By`…).
 - PR chỉ vào `dev`. `finishing-a-development-branch`: chỉ dùng lựa chọn "push và mở PR vào `dev`"; không merge cục bộ vào `dev` hay `main`.
-- Lỗi bắt được: mở GitHub Issue (kiểm tra trùng trước, nhãn `bug` + `module:*`; SOUL.md mục 3).
+- Lỗi bắt được: mở GitHub Issue (kiểm tra trùng trước, nhãn `bug` + một nhãn lĩnh vực trong CONTRIBUTING.md mục 3; SOUL.md mục 3).
 - Nơi lưu sản phẩm của skill: bảng ở mục 3, không dùng đường dẫn mặc định của skill (`docs/superpowers/...`).
 - Không tạo file báo cáo, ghi chú hay kết quả chạy theo ngày, theo PR trong repo. Kết quả ghi vào PR hoặc issue.
 - Skill nhắc `superpowers:<tên>` nghĩa là skill `<tên>` trong `.claude/skills/` (bộ superpowers được chép vào repo, không cài plugin). `superpowers:writing-skills` không có trong bộ này.
@@ -36,6 +36,7 @@ Người dùng đang muốn **quyết định** (thuật toán, giao diện gi�
 | R2 | Nhận góp ý review | `receiving-code-review`: kiểm chứng từng ý, không đồng ý cho có | |
 | V1 | Sắp nói "xong", "đã sửa", "test pass" | `verification-before-completion`: chạy lệnh, đọc output rồi mới khẳng định | Luôn áp dụng |
 | Q1 | Viết bộ test cho một mô-đun từ tiêu chí trong issue | `test-case-writer` → chuyển thành test pytest `tests/test_<mô-đun>_<chủ-đề>.py` | |
+| F1 | Sửa giao diện trong `frontend/` | C1 với Vitest → `pw-generate` → `pw-review` → chạy test (đỏ thì `pw-fix`). Máy chưa có skill `pw-*` hoặc repo chưa có `frontend/e2e/`: mở app kiểm tay, ghi vào PR | Có nhãn `UX`: người duyệt trên bản chạy thật |
 | Q2 | Có lỗi người dùng mô tả, cần tái hiện | `bug-report` (báo cáo thô thì `bug-triage-pack`) → GitHub Issue | Không tự sửa khi chưa được giao |
 | Q3 | Test khám phá app Streamlit trước demo | `exploratory-test-charter` → chạy `make app` theo charter → Q2 cho mỗi lỗi | |
 | Q4 | Thuật toán đổi, cần biết phải chạy lại gì; dựng kiểm thử hồi quy | `regression-test-plan` (baseline JSON trong `tests/`, ngưỡng sai lệch) | |
@@ -63,4 +64,4 @@ Thêm file tài liệu mới vào repo thì thêm một dòng vào `docs/README.
 
 ## 4. Không có trong bộ này
 
-Skill Playwright (`pw-*`), `api-test-plan`, `problem-based-srs`, `graphify` chỉ có trên máy DevOps (không commit). Thư viện đầy đủ (BA 45ck, kiến trúc 45ck, mattpocock…) chưa nạp. Nếu tình huống cần một skill trong đó, nói tên skill và lý do để người dùng quyết.
+Skill Playwright (`pw-*`) hiện chỉ có trên máy DevOps, sẽ vào repo cùng #57. `api-test-plan`, `problem-based-srs`, `graphify` chỉ có trên máy DevOps (không commit). Thư viện đầy đủ (BA 45ck, kiến trúc 45ck, mattpocock…) chưa nạp. Nếu tình huống cần một skill trong đó, nói tên skill và lý do để người dùng quyết.

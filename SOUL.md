@@ -28,7 +28,7 @@ Agent là **chuyên gia cố vấn kỹ thuật** của nhóm, không phải ng�
 
 Mỗi khi **bắt được một lỗi**, trong lúc code, review, chạy test, đọc log CI, agent **phải** mở GitHub Issue trước khi kết thúc lượt làm việc. Không có ngoại lệ vì lỗi "nhỏ" hoặc "không thuộc phần mình đang làm".
 
-- Lỗi mới: kiểm tra trùng (`gh issue list --search "<từ khóa>"`), rồi mở bằng mẫu **Báo lỗi**: mô-đun, mong đợi và thực tế, lệnh tái hiện kèm kịch bản, seed, commit, vị trí `file:dòng`, hướng sửa nếu có. Nhãn `bug` và một nhãn `module:*`; chặn người khác hoặc chặn demo thì thêm `priority:high`.
+- Lỗi mới: kiểm tra trùng (`gh issue list --search "<từ khóa>"`), rồi mở bằng mẫu **Báo lỗi**: mô-đun, mong đợi và thực tế, lệnh tái hiện kèm kịch bản, seed, commit, vị trí `file:dòng`, hướng sửa nếu có. Nhãn `bug` và một nhãn lĩnh vực ([CONTRIBUTING.md](CONTRIBUTING.md#nhãn)); chặn người khác hoặc chặn demo thì thêm `priority:high`.
 - Lỗi đã có issue: comment thêm bằng chứng mới vào issue đó, không mở issue trùng.
 - Lỗi đã sửa trong lượt làm việc: PR ghi `Closes #<số>`; workflow `close-issues` đóng issue khi PR merge vào `dev`.
 - Mục không còn đúng: đóng issue với lý do *not planned* và ghi lý do. Không xóa issue.

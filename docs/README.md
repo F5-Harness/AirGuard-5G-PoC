@@ -5,8 +5,9 @@ Cần biết gì thì mở file nào. Mỗi chủ đề một file nguồn: sử
 | Cần biết | File |
 |---|---|
 | Cài đặt, lệnh, cấu trúc repo | [README.md](../README.md) |
-| Nhánh, PR, review, phát hành, hotfix | [CONTRIBUTING.md](../CONTRIBUTING.md) |
+| Vai trò, nhãn, nhánh, PR, review, phát hành, hotfix | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | Checklist mỗi phiên làm việc (người và AI agent) | [AGENTS.md](../AGENTS.md) |
+| Vì sao quy trình nhóm như hiện nay (chốt 26/12) | [design/2026-12-26-quy-trinh-nhom-design.md](design/2026-12-26-quy-trinh-nhom-design.md) |
 | Ràng buộc cho AI agent | [SOUL.md](../SOUL.md) |
 | Viết test, mức rủi ro PR, baseline hồi quy, CI | [TESTING.md](TESTING.md) |
 | Wireframe 3 màn hình | [Giám sát](ux/01-giam-sat.png), [Phân tích tín hiệu](ux/02-phan-tich-tin-hieu.png), [Phát lại](ux/03-phat-lai.png) |

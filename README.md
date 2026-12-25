@@ -39,12 +39,12 @@ src/airguard/
 ├── channel/    bộ sinh kênh H[k, m]             @pd-phuc
 ├── dsp/        SVD, Range-Doppler, CFAR         @PasserineVKK
 ├── tracker/    Gauss-Newton, EKF, Hungarian     @PasserineVKK
-├── geofence/   vùng cấm, mức cảnh báo           @NgoHoangThaiDuong
+├── geofence/   vùng cấm, mức cảnh báo           @PasserineVKK
 ├── io/         schema, đọc ghi dữ liệu, config  @ThachTheStone
 └── eval/       chỉ số, runner Monte Carlo       @ThachTheStone
-app/            giao diện Streamlit              @NgoHoangThaiDuong
+app/            giao diện Streamlit              @ThachTheStone
 config/         base.yaml + scenarios/S1..S4.yaml
-data/geo/       GeoJSON vùng cấm Tân Sơn Nhất    @NgoHoangThaiDuong
+data/geo/       GeoJSON vùng cấm Tân Sơn Nhất    @PasserineVKK
 tests/          pytest, đặt tên test_<mô-đun>_<chủ đề>.py
 results/        kết quả chạy, không commit (đã có trong .gitignore)
 ```
