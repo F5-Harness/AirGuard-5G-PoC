@@ -94,7 +94,9 @@ def _timed(fn: Callable[[], Any]) -> tuple[Any, float]:
     return out, (time.perf_counter_ns() - start) / 1e9
 
 
-def run_bench(cfg: dict[str, Any], seed: int, repeats: int) -> dict[str, StageStats]:
+def run_bench(
+    cfg: dict[str, Any], seed: int, repeats: int
+) -> tuple[dict[str, StageStats], tuple[int, ...]]:
     """Đo ``repeats`` lần mỗi bước trong :data:`STAGES`, sau một lần chạy nóng không tính.
 
     Lần chạy thứ ``i`` dùng generator con ``np.random.default_rng(seed).spawn(repeats + 1)[i]``
@@ -107,7 +109,8 @@ def run_bench(cfg: dict[str, Any], seed: int, repeats: int) -> dict[str, StageSt
         repeats: số lần đo được tính, ít nhất 2.
 
     Returns:
-        ``{tên bước: StageStats}`` theo thứ tự :data:`STAGES`.
+        ``({tên bước: StageStats}, h_shape)``: thống kê theo thứ tự :data:`STAGES`, và shape
+        ``(U, N, K, M)`` của mảng H mà ``simulate`` trả về ở lần đo cuối.
 
     Raises:
         ValueError: ``repeats < 2``.
@@ -125,7 +128,7 @@ def run_bench(cfg: dict[str, Any], seed: int, repeats: int) -> dict[str, StageSt
             continue  # lần chạy nóng: nạp thư viện, cấp phát bộ nhớ lần đầu
         for stage, t in zip(STAGES, (t_sim, t_fft, t_eigh), strict=True):
             durations[stage].append(t)
-    return {stage: summarize(durations[stage]) for stage in STAGES}
+    return {stage: summarize(durations[stage]) for stage in STAGES}, tuple(h.shape)
 
 
 def _cpu_model() -> str:
@@ -218,22 +221,16 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     cfg = load_scenario(args.scenario, config_dir=args.config_dir)
     seed = cfg["run"]["seed"] if args.seed is None else args.seed
-    ch = cfg["channel"]
     commit, dirty = git_commit()
 
-    stats = run_bench(cfg, seed=seed, repeats=args.repeats)
+    stats, h_shape = run_bench(cfg, seed=seed, repeats=args.repeats)
     result = {
         "scenario": cfg["scenario"]["id"],
         "seed": seed,
         "repeats": args.repeats,
         "commit": commit,
         "dirty": dirty,
-        "h_shape": [
-            len(ch["ues_m"]),
-            ch["gnb_antennas"],
-            ch["num_tones"],
-            ch["srs_per_cpi"],
-        ],
+        "h_shape": list(h_shape),
         "machine": machine_info(),
         "stages": {stage: asdict(s) for stage, s in stats.items()},
     }

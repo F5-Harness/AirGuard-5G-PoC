@@ -32,12 +32,26 @@ def test_summarize_rejects_non_positive_durations(bad):
 
 
 def test_run_bench_reports_every_stage(small_cfg):
-    stats = run_bench(small_cfg, seed=7, repeats=3)
+    stats, h_shape = run_bench(small_cfg, seed=7, repeats=3)
 
     assert tuple(stats) == STAGES
     for stage in stats.values():
         assert stage.n == 3
         assert 0 < stage.min_ms <= stage.median_ms <= stage.p95_ms
+    assert h_shape == (2, 2, 16, 8)
+
+
+def test_main_reports_shape_of_simulated_h_not_config(tmp_path, monkeypatch, config_dir):
+    # Nếu simulate đổi shape mà config không đổi, bảng phải ghi shape thật của mảng đã đo.
+    monkeypatch.setattr(bench, "git_commit", lambda: ("a" * 40, False))
+    monkeypatch.setattr(
+        bench, "simulate", lambda cfg, rng, t_start: np.ones((1, 2, 8, 4), dtype=complex)
+    )
+    out = tmp_path / "bench.json"
+
+    main(["--repeats", "2", "--config-dir", str(config_dir), "--json", str(out)])
+
+    assert json.loads(out.read_text(encoding="utf-8"))["h_shape"] == [1, 2, 8, 4]
 
 
 def test_run_bench_rejects_single_repeat(small_cfg):

@@ -5,6 +5,8 @@
 #        sudo bash infra/vps/check.sh 80/tcp 443/tcp   (giai đoạn demo staging: thêm 80, 443)
 # Thoát mã 0 khi không có FAIL, 1 khi có FAIL, 2 khi chạy sai cách.
 set -uo pipefail
+# Output của ufw, sudo... đổi theo ngôn ngữ máy; script đọc bản tiếng Anh.
+export LC_ALL=C
 
 allowed_ports=("22/tcp" "$@")
 fails=0
@@ -34,9 +36,11 @@ fi
 
 echo "== SSH (cấu hình sshd đang dùng thật, đã gộp mọi file) =="
 if sshd_cfg=$(sshd -T 2>&1); then
+  # sshd -T in mỗi giá trị trên một dòng. Tùy chọn như AllowUsers cộng dồn qua mọi file,
+  # nên gom hết các dòng: "allowusers devops" và "allowusers alice" thành "alice devops".
   check_sshd() {
     local got
-    got=$(awk -v k="$1" '$1 == k { print $2; exit }' <<<"$sshd_cfg")
+    got=$(awk -v k="$1" '$1 == k { print $2 }' <<<"$sshd_cfg" | sort -u | paste -sd' ' -)
     if [ "$got" = "$2" ]; then
       pass "sshd $1 = $2"
     else
@@ -49,7 +53,15 @@ if sshd_cfg=$(sshd -T 2>&1); then
   check_sshd kbdinteractiveauthentication no
   check_sshd allowusers devops
 else
-  fail "sshd -T đọc được cấu hình" "chạy sudo sshd -t để xem lỗi: ${sshd_cfg%%$'\n'*}"
+  fail "sshd -T đọc được cấu hình" \
+    "lỗi: ${sshd_cfg%%$'\n'*}. Nếu báo thiếu /run/sshd: sudo install -d -m 0755 /run/sshd"
+fi
+# sshd -T ở trên không áp các khối Match (chỉ áp khi có -C user=...,addr=...).
+if grep -rqsE '^[[:space:]]*Match[[:space:]]' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/; then
+  warn "sshd_config không có khối Match" \
+    "PASS ở trên chưa tính khối Match; kiểm thêm: sudo sshd -T -C user=<tên>,host=x,addr=<IP>"
+else
+  pass "sshd_config không có khối Match"
 fi
 
 keys=/home/devops/.ssh/authorized_keys
@@ -69,14 +81,31 @@ if ufw_out=$(ufw status verbose 2>&1) && grep -q '^Status: active' <<<"$ufw_out"
   else
     fail "ufw chặn kết nối vào theo mặc định" "sudo ufw default deny incoming"
   fi
+  # Chỉ luật cho kết nối đi vào (ALLOW/LIMIT IN, ALLOW FWD) mới là mở cổng; DENY, REJECT và
+  # luật OUT thì không. Cột To bỏ hậu tố " (v6)" và " on <card mạng>" để IPv4 và IPv6 gộp một dòng.
+  ssh_rule=0
   while read -r rule; do
+    [ "$rule" = "22/tcp" ] && ssh_rule=1
     if is_allowed "$rule"; then
       pass "ufw mở $rule (được phép)"
     else
       fail "ufw mở $rule (không có trong danh sách: ${allowed_ports[*]})" \
         "xem sudo ufw status numbered, xóa bằng sudo ufw delete <số>"
     fi
-  done < <(awk '/^--/ { f = 1; next } f && NF { print $1 }' <<<"$ufw_out" | sort -u)
+  done < <(awk '
+    /^--/ { f = 1; next }
+    f && match($0, / +(ALLOW|LIMIT|DENY|REJECT)( (IN|OUT|FWD))? /) {
+      action = substr($0, RSTART, RLENGTH)
+      gsub(/^ +| +$/, "", action)
+      if (action !~ /^(ALLOW|LIMIT)( (IN|FWD))?$/) next
+      to = substr($0, 1, RSTART - 1)
+      gsub(/ \(v6\)/, "", to)
+      sub(/ on .*/, "", to)
+      print to
+    }' <<<"$ufw_out" | sort -u)
+  if [ "$ssh_rule" -eq 0 ]; then
+    fail "ufw có luật mở 22/tcp" "lần SSH sau sẽ bị chặn: sudo ufw limit 22/tcp (làm từ phiên SSH đang mở)"
+  fi
 else
   fail "ufw đang bật" "sudo ufw limit 22/tcp && sudo ufw --force enable (mở 22 trước khi bật)"
 fi
@@ -116,11 +145,20 @@ fi
 echo "== Tự cài bản vá =="
 UU=0
 eval "$(apt-config shell UU APT::Periodic::Unattended-Upgrade 2>/dev/null)"
-if [ "${UU:-0}" = "1" ] && systemctl is-enabled --quiet unattended-upgrades 2>/dev/null; then
-  pass "unattended-upgrades bật"
+if [ "${UU:-0}" = "1" ]; then
+  pass "APT::Periodic::Unattended-Upgrade = 1"
 else
-  fail "unattended-upgrades bật" "xem /etc/apt/apt.conf.d/20auto-upgrades"
+  fail "APT::Periodic::Unattended-Upgrade = 1" "xem /etc/apt/apt.conf.d/20auto-upgrades"
 fi
+# Hai timer này tải danh sách gói và cài bản vá. unattended-upgrades.service chỉ chạy lúc tắt
+# máy, nên không dùng để kiểm. systemctl is-enabled A B trả 0 khi một trong hai bật: kiểm từng cái.
+for timer in apt-daily.timer apt-daily-upgrade.timer; do
+  if systemctl is-enabled --quiet "$timer" 2>/dev/null && systemctl is-active --quiet "$timer"; then
+    pass "$timer đang bật"
+  else
+    fail "$timer đang bật" "sudo systemctl unmask $timer; sudo systemctl enable --now $timer"
+  fi
+done
 if [ -f /var/run/reboot-required ]; then
   warn "không cần khởi động lại" "đã cài bản vá cần reboot: sudo reboot (tránh lúc đang đo hay demo)"
 else
@@ -138,7 +176,9 @@ else
   fi
   # passwd -S: trường 2 là P khi đã có mật khẩu dùng được, L khi bị khóa, NP khi trống.
   pw_state=$(passwd -S devops | awk '{ print $2 }')
-  if grep -rqs '^devops .*NOPASSWD' /etc/sudoers.d/; then
+  # sudo -l -U gộp mọi nguồn (/etc/sudoers, sudoers.d, luật theo nhóm %sudo, alias).
+  sudo_rules=$(sudo -l -U devops 2>&1)
+  if grep -q 'NOPASSWD' <<<"$sudo_rules"; then
     warn "sudo của devops cần mật khẩu" "còn NOPASSWD: làm README bước 1.4 (đặt mật khẩu rồi bỏ NOPASSWD)"
   elif [ "$pw_state" = "P" ]; then
     pass "sudo của devops cần mật khẩu"

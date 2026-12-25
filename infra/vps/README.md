@@ -7,7 +7,7 @@ VPS **không** chạy code của PR. Lint, test và smoke của PR vẫn chạy 
 | File | Dùng để |
 |---|---|
 | [cloud-init.yaml](cloud-init.yaml) | Dán vào ô "User data" khi tạo máy. Máy tự tạo user `devops`, khóa SSH, bật tường lửa, fail2ban, tự vá |
-| [check.sh](check.sh) | Kiểm máy đã khóa cửa đúng chưa. Chỉ đọc, in PASS/FAIL từng mục |
+| [check.sh](check.sh) | Kiểm máy đã khóa cửa đúng chưa. Chỉ đọc, in PASS/FAIL từng mục. Cách nó đọc output có test: `tests/test_infra_vps_check.py` |
 | `python -m airguard.eval.bench` | Đo thời gian từng bước của một CPI, in bảng để dán vào issue |
 
 ## Vì sao VPS chưa gắn runner GitHub
@@ -19,10 +19,12 @@ Repo public: ai cũng mở được PR. Nếu VPS là runner tự host (self-hos
 | Thông số | Chọn | Ghi chú |
 |---|---|---|
 | CPU | 4 vCPU **dedicated** | Tên gói thường có "Dedicated", "CPU-Optimized" hoặc "CCX". Gói "shared" dùng chung CPU với khách khác, số đo dao động, không dùng làm máy chuẩn |
-| RAM, ổ đĩa | 8 GB, 80 GB NVMe | |
-| Hệ điều hành | Ubuntu 24.04 LTS | Giống runner `ubuntu-latest` |
+| RAM, ổ đĩa | 8 GB, ít nhất 50 GB SSD | |
+| Hệ điều hành | Ubuntu 24.04 LTS | `cloud-init.yaml` và `check.sh` viết theo gói của 24.04 (OpenSSH 9.6, sudo, fail2ban 1.0). Số đo phụ thuộc CPU và OpenBLAS trong NumPy do uv cài, không phụ thuộc bản Ubuntu. Runner `ubuntu-latest` của CI hiện là 26.04: muốn dùng 26.04 thì phải kiểm lại hai file trên |
 | Vùng | Singapore | Gần Việt Nam, SSH ít trễ |
 | Tính tiền | Theo giờ, có snapshot | Xóa máy là ngừng tính tiền. **Tắt máy thường vẫn bị tính tiền** |
+| Console web | VNC hoặc serial console | Dùng khi SSH hỏng. Loại console chạy SSH trong trình duyệt bị chính cấu hình khóa cửa chặn, không cứu được máy |
+| User data | Có ô "User data" hoặc "Cloud-init" khi tạo máy | Không có thì không dùng được `cloud-init.yaml` |
 
 Trước khi tạo máy: đặt cảnh báo chi tiêu (billing alert) trong tài khoản nhà cung cấp.
 
@@ -53,9 +55,9 @@ Từ đó chỉ cần gõ `ssh airguard`.
 
 **Luật an toàn:** khi sửa SSH hay sudo, luôn giữ một phiên SSH đang mở và thử bằng phiên thứ hai. Lỡ cấu hình sai thì vẫn còn phiên cũ để sửa.
 
-1. **Tạo máy.** Chọn gói ở trên, Ubuntu 24.04, vùng Singapore. Ở phần xác thực chọn **SSH key**, dán nội dung `~/.ssh/airguard_vps.pub`. Mở phần "Advanced" hoặc "User data", dán toàn bộ [cloud-init.yaml](cloud-init.yaml) (bản trên `dev`: <https://raw.githubusercontent.com/F5-Harness/AirGuard-5G-PoC/dev/infra/vps/cloud-init.yaml>).
-2. **Đăng nhập** sau 3–5 phút: `ssh airguard`. Lần đầu SSH hỏi có tin máy này không: gõ `yes`.
-3. **Xem cloud-init đã xong chưa:** `cloud-init status --long` phải ra `status: done`. Lỗi thì đọc `sudo less /var/log/cloud-init-output.log`.
+1. **Tạo máy.** Chọn gói ở trên, Ubuntu 24.04, vùng Singapore. Ở phần xác thực chọn **SSH key**, dán nội dung `~/.ssh/airguard_vps.pub`. Không chọn mật khẩu: `cloud-init.yaml` tắt đăng nhập SSH bằng mật khẩu ngay từ đầu. Mở phần "Advanced" hoặc "User data", dán toàn bộ [cloud-init.yaml](cloud-init.yaml) (bản trên `dev`: <https://raw.githubusercontent.com/F5-Harness/AirGuard-5G-PoC/dev/infra/vps/cloud-init.yaml>).
+2. **Chờ cloud-init chạy xong** rồi mới đăng nhập `ssh airguard`. Máy cài hết bản vá trước, rồi mới chép khóa cho `devops`, nên có thể mất 5–15 phút. Đăng nhập sớm sẽ bị `Permission denied (publickey)`. Muốn theo dõi: mở Console web, hoặc đăng nhập bằng user nhà cung cấp tạo (`ssh -i ~/.ssh/airguard_vps root@<IP>`, có nơi là `ubuntu@<IP>`), chạy `cloud-init status --wait`. Lần đầu SSH hỏi có tin máy này không: gõ `yes`.
+3. **Xem kết quả cloud-init:** `cloud-init status --long` phải ra `status: done`. Ra `error` thì đọc `sudo less /var/log/cloud-init-output.log`; nếu đăng nhập thấy dòng "CẢNH BÁO" thì SSH chưa được khóa cửa (xem mục Sự cố).
 4. **Đặt mật khẩu cho sudo.** cloud-init cho `devops` dùng sudo không cần mật khẩu để dựng máy. Bỏ quyền đó, để người lấy được khóa SSH vẫn chưa thành root:
    ```bash
    sudo passwd devops && sudo sed -i '/^devops /d' /etc/sudoers.d/90-cloud-init-users
@@ -75,9 +77,14 @@ Từ đó chỉ cần gõ `ssh airguard`.
    ssh -i ~/.ssh/airguard_vps root@<IP>                                  # phải: Permission denied
    ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password devops@<IP>   # phải: Permission denied (publickey)
    ```
-7. **Chụp snapshot** tên `giai-doan-1` trên trang nhà cung cấp.
+7. **Dọn lối vào thừa.** SSH đã chặn root và user `ubuntu`, nhưng khóa của họ vẫn nằm trên máy. Bỏ đi để chỉ còn một lối vào:
+   ```bash
+   sudo rm -f /root/.ssh/authorized_keys
+   id ubuntu && sudo deluser --remove-home ubuntu     # chỉ khi có user ubuntu
+   ```
+8. **Chụp snapshot** tên `giai-doan-1` trên trang nhà cung cấp.
 
-**Xong khi:** `check.sh` báo `0 FAIL` (WARN cần reboot thì reboot rồi chạy lại) và hai lệnh ở bước 6 đều bị từ chối. Ghi kết quả vào #85.
+**Xong khi:** `check.sh` báo `0 FAIL` (WARN cần reboot thì reboot rồi chạy lại; sau bước 7 không còn WARN user `ubuntu`) và hai lệnh ở bước 6 đều bị từ chối. Ghi kết quả vào #85.
 
 ## Giai đoạn 2: cài công cụ và đo thử (khoảng 1 giờ)
 
@@ -106,7 +113,7 @@ Từ đó chỉ cần gõ `ssh airguard`.
 
 ### So hai nhà cung cấp bằng số đo (tùy chọn)
 
-Tính tiền theo giờ nên thử vài giờ chỉ tốn ít tiền. Tạo một máy ở mỗi nhà cung cấp, làm bước 1–3 của giai đoạn 1 và cả giai đoạn 2. Giữ máy có CV thấp và median thấp hơn, **xóa** máy còn lại.
+Tính tiền theo giờ nên thử vài giờ chỉ tốn ít tiền. Tạo một máy ở mỗi nhà cung cấp, làm bước 1–3 của giai đoạn 1 và cả giai đoạn 2. Lần đầu tạo máy ở một nhà cung cấp, đọc `/var/log/cloud-init-output.log` để chắc runcmd chạy hết, không lỗi. Giữ máy có CV thấp và median thấp hơn, **xóa** máy còn lại.
 
 ## Vận hành hằng ngày
 
@@ -119,7 +126,7 @@ Tính tiền theo giờ nên thử vài giờ chỉ tốn ít tiền. Tạo mộ
 
 ### Docker và tường lửa
 
-Docker tự thêm luật tường lửa riêng. Chạy `docker run -p 8501:8501 ...` là cổng 8501 mở ra Internet dù `ufw` chặn. Khi chạy container, chỉ mở trên localhost rồi xem qua đường hầm SSH:
+Docker tự thêm luật tường lửa riêng. Chạy `docker run -p 8501:8501 ...` là cổng 8501 mở ra Internet dù `ufw` chặn. Vì vậy **không chạy `make docker` trên VPS** (lệnh đó dùng `-p 8501:8501`). Khi chạy container, chỉ mở trên localhost rồi xem qua đường hầm SSH:
 
 ```bash
 docker run -p 127.0.0.1:8501:8501 airguard-poc     # trên VPS
@@ -132,11 +139,14 @@ ssh -L 8501:localhost:8501 airguard                # trên máy bạn, rồi m�
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| `Permission denied (publickey)` khi `ssh airguard` | `ssh -v airguard` xem SSH đang thử khóa nào. Khóa dán lúc tạo máy phải khớp `~/.ssh/airguard_vps.pub` |
+| `Permission denied (publickey)` khi `ssh airguard` ngay sau khi tạo máy | cloud-init chưa chép khóa cho `devops`. Chờ, rồi thử lại (bước 2). Đừng thử liên tục: mở 6 kết nối trong 30 giây là `ufw` tạm chặn IP |
+| `Permission denied (publickey)` khi cloud-init đã xong | `ssh -v airguard` xem SSH đang thử khóa nào. Khóa dán lúc tạo máy phải khớp `~/.ssh/airguard_vps.pub` |
 | Đăng nhập thấy dòng "CẢNH BÁO: devops chưa có khóa SSH" | cloud-init không tìm thấy khóa. Đăng nhập bằng user nhà cung cấp tạo (root hoặc ubuntu), xem `/var/log/cloud-init-output.log`. Máy mới chưa có gì: xóa và tạo lại nhanh hơn sửa |
 | `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED` sau khi tạo lại máy cùng IP | Máy mới có khóa máy mới: `ssh-keygen -R <IP>` rồi SSH lại |
 | Không vào được nữa (SSH hỏng, quên mật khẩu sudo) | Dùng Console web của nhà cung cấp (có nơi phải đặt lại mật khẩu root trước), hoặc khôi phục snapshot gần nhất |
 | Tự chặn IP mình vì gõ sai nhiều lần | fail2ban mở lại sau 1 giờ. Hoặc từ Console web: `sudo fail2ban-client set sshd unbanip <IP của bạn>` |
+| SSH, `scp` hay VS Code Remote-SSH chập chờn, `Connection timed out` khi mở nhiều kết nối liền nhau | `ufw limit` chặn tạm một IP mở từ 6 kết nối trong 30 giây. Nhiều người dùng chung wifi (cùng IP) cũng tính chung. Chờ 30 giây; chạy `scp` một lần cho cả thư mục thay vì từng file |
+| Console web không đăng nhập được | Trước bước 4 của giai đoạn 1, `devops` chưa có mật khẩu nên chưa đăng nhập Console được. Dùng chức năng đặt lại mật khẩu root của nhà cung cấp; máy mới thì xóa và tạo lại nhanh hơn |
 
 ## Các giai đoạn sau
 

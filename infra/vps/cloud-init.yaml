@@ -11,7 +11,11 @@ timezone: Asia/Ho_Chi_Minh
 
 # Giữ nguyên khóa SSH nhà cung cấp gắn cho root (khóa bạn chọn trên trang tạo máy), để bước
 # runcmd chép sang devops. Đăng nhập root qua SSH bị tắt ở runcmd, sau khi devops đã có khóa.
+# Đừng đổi thành true: khi đó cloud-init gắn tiền tố command="..." vào khóa của root, runcmd bỏ
+# qua các dòng đó, và devops có thể không còn khóa nào.
 disable_root: false
+# Tắt đăng nhập SSH bằng mật khẩu ngay từ lần khởi động đầu. Lúc tạo máy phải chọn "SSH key";
+# chọn "mật khẩu" thì chỉ còn vào được qua Console web của nhà cung cấp.
 ssh_pwauth: false
 
 users:
@@ -53,7 +57,8 @@ write_files:
     permissions: "0644"
     content: |
       # AirGuard: chỉ user devops, chỉ đăng nhập bằng khóa SSH.
-      # Tên file bắt đầu bằng 10- để đứng trước 50-cloud-init.conf: sshd lấy giá trị gặp đầu tiên.
+      # Tên file bắt đầu bằng 10- để đứng trước 50-cloud-init.conf: với hầu hết tùy chọn, sshd
+      # lấy giá trị gặp đầu tiên. Riêng AllowUsers cộng dồn qua mọi file; check.sh kiểm việc này.
       PermitRootLogin no
       PasswordAuthentication no
       KbdInteractiveAuthentication no
@@ -63,15 +68,19 @@ write_files:
       LoginGraceTime 30
       X11Forwarding no
       AllowAgentForwarding no
-      # Cho phép `ssh -L` để xem app chạy trên VPS mà không phải mở thêm cổng.
+      # Cho phép `ssh -L` để xem app chạy trên VPS mà không phải mở thêm cổng, nhưng chỉ tới
+      # chính VPS: không dùng VPS làm bàn đạp sang máy khác hay dịch vụ metadata của nhà cung cấp.
       AllowTcpForwarding local
+      PermitOpen localhost:* 127.0.0.1:*
+      AllowStreamLocalForwarding no
 
   - path: /etc/fail2ban/jail.local
     permissions: "0644"
     content: |
       [sshd]
       enabled = true
-      # Ubuntu 24.04 ghi log sshd vào journald, không có /var/log/auth.log nếu thiếu rsyslog.
+      # Gói fail2ban của Ubuntu 24.04 đã đặt sẵn backend này (jail.d/defaults-debian.conf);
+      # ghi lại để file này đủ nghĩa khi đọc một mình.
       backend = systemd
       maxretry = 5
       findtime = 10m
@@ -93,40 +102,52 @@ write_files:
 runcmd:
   - |
     set -eu
-    # 1. Gom khóa SSH cho devops: khóa nhà cung cấp gắn cho root (hoặc cho user ubuntu ở nơi
-    #    dùng user mặc định của Ubuntu), cộng khóa dán ở trên (nếu có).
+    # 1. Tường lửa trước tiên, để máy không nằm trên Internet mà thiếu tường lửa nếu bước sau lỗi.
+    #    Chặn mọi kết nối vào, trừ SSH (giới hạn tốc độ mở kết nối). Luật 22 có trước khi bật.
+    ufw default deny incoming
+    ufw default allow outgoing
+    ufw limit 22/tcp comment 'SSH'
+    ufw --force enable
+
+    # 2. fail2ban, và tự cài bản vá: apt-daily.timer tải danh sách gói, apt-daily-upgrade.timer
+    #    chạy unattended-upgrade. (unattended-upgrades.service chỉ chạy lúc tắt máy.)
+    systemctl enable fail2ban
+    systemctl restart fail2ban
+    systemctl enable --now apt-daily.timer apt-daily-upgrade.timer
+
+    # 3. Gom khóa SSH cho devops: khóa nhà cung cấp gắn cho root (hoặc cho user ubuntu ở nơi
+    #    dùng user mặc định của Ubuntu), cộng khóa dán ở trên (nếu có). Chỉ lấy dòng bắt đầu
+    #    bằng loại khóa; dòng có tiền tố như command="..." bị bỏ qua.
     install -d -m 700 -o devops -g devops /home/devops/.ssh
     touch /home/devops/.ssh/authorized_keys
     for src in /root/.ssh/authorized_keys /home/ubuntu/.ssh/authorized_keys; do
       if [ -s "$src" ]; then
-        cat "$src" >> /home/devops/.ssh/authorized_keys
+        awk '/^(ssh-(ed25519|rsa)|ecdsa-sha2-|sk-)/' "$src" >> /home/devops/.ssh/authorized_keys
       fi
     done
     sort -u -o /home/devops/.ssh/authorized_keys /home/devops/.ssh/authorized_keys
     chown devops:devops /home/devops/.ssh/authorized_keys
     chmod 600 /home/devops/.ssh/authorized_keys
 
-    # 2. Khóa cửa SSH chỉ khi devops đã có ít nhất một khóa; nếu chưa có thì để nguyên và báo.
-    if grep -qE '^(ssh-(ed25519|rsa)|ecdsa-sha2-|sk-)' /home/devops/.ssh/authorized_keys; then
-      install -m 644 /etc/airguard/sshd-hardening.conf /etc/ssh/sshd_config.d/10-airguard.conf
-      sshd -t
-      systemctl try-reload-or-restart ssh
-    else
-      printf '%s\n' "CẢNH BÁO: devops chưa có khóa SSH nên SSH CHƯA được khóa cửa." \
-        "Xem infra/vps/README.md, mục Sự cố." > /etc/motd
+    # 4. Khóa cửa SSH, chỉ khi devops đã có khóa. Lỗi thì để SSH như cũ, ghi cảnh báo và thoát
+    #    mã khác 0 để `cloud-init status` báo error.
+    abort() {
+      printf '%s\n' "CẢNH BÁO: $1" "SSH CHƯA được khóa cửa. Xem infra/vps/README.md, mục Sự cố." \
+        > /etc/motd
+      exit 1
+    }
+    grep -qE '^(ssh-(ed25519|rsa)|ecdsa-sha2-|sk-)' /home/devops/.ssh/authorized_keys ||
+      abort "devops chưa có khóa SSH."
+    install -m 644 /etc/airguard/sshd-hardening.conf /etc/ssh/sshd_config.d/10-airguard.conf
+    # Ubuntu 24.04 chỉ tạo /run/sshd khi ssh.service chạy (ssh.socket bật service ở kết nối đầu
+    # tiên). Thiếu thư mục này thì sshd -t báo lỗi dù cấu hình đúng.
+    install -d -m 0755 /run/sshd
+    if ! sshd -t; then
+      rm -f /etc/ssh/sshd_config.d/10-airguard.conf
+      abort "sshd -t báo lỗi cấu hình, đã gỡ /etc/ssh/sshd_config.d/10-airguard.conf."
     fi
-
-    # 3. Tường lửa: chặn mọi kết nối vào, trừ SSH (giới hạn tốc độ mở kết nối).
-    ufw default deny incoming
-    ufw default allow outgoing
-    ufw limit 22/tcp comment 'SSH'
-    ufw --force enable
-
-    # 4. Bật fail2ban và tự cài bản vá bảo mật.
-    systemctl enable fail2ban
-    systemctl restart fail2ban
-    systemctl enable --now unattended-upgrades
+    systemctl try-reload-or-restart ssh
 
     date --iso-8601=seconds > /etc/airguard/bootstrap-done
 
-final_message: "AirGuard: cloud-init xong sau $UPTIME giây. Kiểm tra: sudo bash infra/vps/check.sh"
+final_message: "AirGuard: cloud-init chạy xong sau $UPTIME giây. Xem kết quả: cloud-init status --long"
