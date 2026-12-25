@@ -122,18 +122,21 @@ def test_numpy_scalars_in_alert_become_python_types_and_serialize_to_json():
     assert json.loads(json.dumps(row)) == row
 
 
-@pytest.mark.parametrize("level", ["theo_doi", "canh_bao"])
-def test_alert_inside_zone_must_be_khan(level):
-    # distance_m = 0 nghĩa là track ở trong vùng cấm: mức thấp hơn "khan" là mâu thuẫn.
-    with pytest.raises(ValueError, match="distance_m"):
-        Alert(**{**VALID_ALERT, "distance_m": 0.0, "level": level})
-
-
-@pytest.mark.parametrize("distance_m", [0.0, 12.0])
-def test_alert_khan_is_allowed_inside_and_outside_zone(distance_m):
-    # Ngoài vùng vẫn có thể "khan": geofence được phép giữ mức khi track vừa ra khỏi vùng
-    # (chống nhảy mức ở biên), nên Alert không ép "khan" ⇒ distance_m = 0.
-    assert Alert(**{**VALID_ALERT, "distance_m": distance_m, "level": "khan"}).level == "khan"
+@pytest.mark.parametrize(
+    ("distance_m", "level"),
+    [
+        pytest.param(0.0, "canh_bao", id="trong-vung-cam-bay-ngoai-hanh-lang"),
+        pytest.param(0.0, "theo_doi", id="tren-tran-hanh-lang-3d"),
+        pytest.param(0.0, "khan", id="trong-hanh-lang"),
+        pytest.param(12.0, "khan", id="geofence-giu-muc-sau-khi-ra-khoi-vung"),
+    ],
+)
+def test_alert_level_is_not_derived_from_distance(distance_m, level):
+    # distance_m = 0 chỉ nói hình chiếu ngang của track nằm trong đa giác zone_id. Mức do
+    # geofence quyết định theo vùng hai lớp (vùng cấm bay, hành lang 3D), nên Alert không
+    # ép quan hệ nào giữa distance_m và level (#61).
+    alert = Alert(**{**VALID_ALERT, "distance_m": distance_m, "level": level})
+    assert (alert.distance_m, alert.level) == (distance_m, level)
 
 
 @pytest.mark.parametrize(

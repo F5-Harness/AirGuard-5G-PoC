@@ -126,7 +126,7 @@ class Track:
 
 @dataclass(frozen=True, slots=True)
 class Alert:
-    """Mức cảnh báo của một track tại cuối một CPI, so với vùng cấm gần nhất.
+    """Mức cảnh báo của một track tại cuối một CPI, so với vùng ``zone_id`` quyết định mức.
 
     Attributes:
         cpi: chỉ số CPI, cùng ``cpi`` với dòng ``Track`` được đánh giá.
@@ -135,11 +135,14 @@ class Alert:
         level: một trong ``ALERT_LEVELS``.
         zone_id: mã vùng cấm quyết định ``level``: vùng cho mức cao nhất; bằng mức thì vùng
             gần hơn; vẫn bằng thì vùng đứng trước trong danh sách vùng.
-        distance_m: khoảng cách ngang (m) từ track tới vùng ``zone_id``; 0 khi ở trong vùng.
+        distance_m: khoảng cách ngang (m) từ track tới đa giác của vùng ``zone_id``; 0 khi
+            hình chiếu ngang của track nằm trong đa giác.
 
-    ``distance_m == 0`` thì ``level`` phải là ``"khan"``. Chiều ngược lại không bắt buộc:
-    geofence có thể giữ ``"khan"`` một lúc sau khi track ra khỏi vùng để mức không nhảy ở
-    biên; khi đó ``zone_id`` là vùng đang giữ mức.
+    ``level`` không suy ra từ ``distance_m``: geofence quyết định mức theo vùng hai lớp. Ví
+    dụ ``distance_m == 0`` mà ``level`` là ``"canh_bao"`` khi track ở trong vùng cấm bay
+    nhưng ngoài hành lang cất hạ cánh, hay ``"theo_doi"`` khi track ở trên trần của hành lang
+    3D. Ngược lại geofence có thể giữ ``"khan"`` một lúc sau khi track ra khỏi vùng để mức
+    không nhảy ở biên; khi đó ``zone_id`` là vùng đang giữ mức.
     """
 
     cpi: int
@@ -168,8 +171,3 @@ class Alert:
         _set(self, "distance_m", _finite("distance_m", self.distance_m))
         if self.distance_m < 0:
             raise ValueError(f"distance_m phải ≥ 0, nhận {self.distance_m!r}")
-        if self.distance_m == 0 and self.level != "khan":
-            raise ValueError(
-                f"distance_m = 0 (trong vùng {self.zone_id!r}) thì level phải là 'khan', "
-                f"nhận {self.level!r}"
-            )
