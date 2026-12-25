@@ -23,7 +23,7 @@ Nhìn màn Giám sát trong 5 giây, người trực trả lời được 3 câu
 
 ### P2. Người ra quyết định tạm dừng cất hạ cánh
 
-- **Bối cảnh:** không nhìn màn hình liên tục; nhận báo cáo từ P1 khi có cảnh báo.
+- **Bối cảnh:** không nhìn màn hình liên tục; nhận báo cáo từ P1 khi có mức Khẩn.
 - **Cần:** biết UAV đã vào vùng cấm bay hay hành lang cất hạ cánh chưa, độ cao bao nhiêu, đang tiến lại hay rời đi, cảnh báo bắt đầu lúc nào.
 - **Khó khăn:** dừng khai thác gây thiệt hại, không dừng thì có rủi ro an toàn, và thời gian quyết định ngắn.
 - **Với giao diện:** tóm tắt một mục tiêu trên một khung nhìn; xem lại được diễn biến.
@@ -51,7 +51,7 @@ flowchart TD
     D -- Không --> C
     D -- Có --> E[Cảnh báo theo mức]
     E --> F[P1 xác nhận đã thấy]
-    F --> G[P1 báo P2]
+    F -- Mức Khẩn --> G[P1 báo P2 ngay]
     G --> H[P2 quyết định, ngoài hệ thống]
     F --> I{Mục tiêu rời đi hoặc mất dấu?}
     I -- Chưa, mức tăng --> E
@@ -64,7 +64,7 @@ flowchart TD
 |---|---|---|---|
 | Phát hiện | Hiện mục tiêu mới trên bản đồ | Nhận biết có mục tiêu | Giám sát |
 | Theo dõi | Cập nhật vị trí, độ cao, quỹ đạo, hướng, tốc độ | Chọn mục tiêu để xem chi tiết | Giám sát |
-| Cảnh báo | Hiện mức cảnh báo và gợi ý hành động | Đọc mức cảnh báo, báo P2 | Giám sát |
+| Cảnh báo | Hiện mức cảnh báo và gợi ý hành động | Mức Cảnh báo: xác nhận và chuẩn bị báo cáo. Mức Khẩn: xác nhận và báo P2 ngay | Giám sát |
 | Xác nhận, ghi nhận | Lưu thời điểm, mức cảnh báo, trạng thái xác nhận | Bấm xác nhận; ghi kết quả khi sự kiện kết thúc | Giám sát |
 | Xem lại | Phát lại theo thanh thời gian | Chọn kịch bản, tua tới lúc có cảnh báo | Kịch bản / phát lại |
 
