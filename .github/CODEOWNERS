@@ -5,10 +5,9 @@
 # Mặc định: DevOps
 *                           @ThachTheStone
 
-# V1: bộ sinh kênh H[k, m]. CHƯA CHỐT người phụ trách, tạm để DevOps.
-# Khi chốt, thay @ThachTheStone ở 2 dòng dưới bằng tài khoản của V1.
-/src/airguard/channel/      @ThachTheStone
-/tests/test_channel_*       @ThachTheStone
+# V1: bộ sinh kênh H[k, m] và kịch bản bay
+/src/airguard/channel/      @pd-phuc
+/tests/test_channel_*       @pd-phuc
 
 # Khuyên: DSP và tracker
 /src/airguard/dsp/          @PasserineVKK
@@ -16,11 +15,16 @@
 /tests/test_dsp_*           @PasserineVKK
 /tests/test_tracker_*       @PasserineVKK
 
-# V2: geofence và app Streamlit
-/src/airguard/geofence/     @pd-phuc
-/tests/test_geofence_*      @pd-phuc
-/app/                       @pd-phuc
-/data/geo/                  @pd-phuc
+# V2: geofence, app Streamlit và UI/UX
+/src/airguard/geofence/     @NgoHoangThaiDuong
+/tests/test_geofence_*      @NgoHoangThaiDuong
+/app/                       @NgoHoangThaiDuong
+/data/geo/                  @NgoHoangThaiDuong
+/.streamlit/                @NgoHoangThaiDuong
+/docs/ux/                   @NgoHoangThaiDuong
+
+# V3: Scrum Master, kiểm thử, hồ sơ dự thi
+/docs/ho-so/                @ntla2k6-cloud
 
 # DevOps: io, eval và hạ tầng
 /src/airguard/io/           @ThachTheStone
