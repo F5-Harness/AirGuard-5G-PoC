@@ -19,6 +19,7 @@ Cần biết gì thì mở file nào. Mỗi chủ đề một file nguồn: sử
 | Màu, font, mức cảnh báo và cách chạy front-end | [ux/design-tokens.md](ux/design-tokens.md) |
 | Checklist hồ sơ dự thi, câu hỏi gửi BTC | [ho-so/checklist.md](ho-so/checklist.md) |
 | Dàn ý và phân công viết thuyết minh | [ho-so/thuyet-minh.md](ho-so/thuyet-minh.md) |
+| Storyboard, lời thoại và màn hình cần cho video demo | [ho-so/storyboard-video.md](ho-so/storyboard-video.md) |
 
 Thư mục dùng khi có nội dung:
 
