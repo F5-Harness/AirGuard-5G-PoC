@@ -10,6 +10,7 @@ Cần biết gì thì mở file nào. Mỗi chủ đề một file nguồn: sử
 | Vì sao quy trình nhóm như hiện nay (chốt 26/12) | [design/2026-12-26-quy-trinh-nhom-design.md](design/2026-12-26-quy-trinh-nhom-design.md) |
 | Ràng buộc cho AI agent | [SOUL.md](../SOUL.md) |
 | Viết test, mức rủi ro PR, baseline hồi quy, CI | [TESTING.md](TESTING.md) |
+| Thuê và dựng VPS đo hiệu năng, đo thời gian mỗi CPI | [infra/vps/README.md](../infra/vps/README.md) |
 | Wireframe 3 màn hình | [Giám sát](ux/01-giam-sat.png), [Phân tích tín hiệu](ux/02-phan-tich-tin-hieu.png), [Phát lại](ux/03-phat-lai.png) |
 | Tệp, cột, đơn vị của dữ liệu giữa Python và giao diện; mock run | [data-contract.md](data-contract.md) |
 | Bộ skill, agent và cấu hình Claude Code của nhóm | [.claude/README.md](../.claude/README.md) |
