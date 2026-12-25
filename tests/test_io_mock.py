@@ -11,6 +11,7 @@ from airguard.io.config import cpi_duration_s, deep_merge
 from airguard.io.mock import (
     SCHEMA_VERSION,
     TABLES,
+    bistatic_measurements,
     build_mock_run,
     load_mock_config,
     main,
@@ -263,3 +264,41 @@ def test_cli_writes_every_table_as_json(tmp_path, config_dir):
     assert meta["files"] == {name: f"{name}.json" for name in TABLES}
     for name in TABLES:
         assert json.loads((tmp_path / f"{name}.json").read_text(encoding="utf-8"))
+
+
+# --- bistatic_measurements: trường hợp biên (#70) ------------------------------------------
+
+GNB_M = np.array([0.0, 0.0, 25.0])
+UES_M = np.array([[-240.0, 0.0, 2.0], [0.0, -240.0, 2.0]])
+
+
+@pytest.mark.parametrize("sign", [1.0, -1.0])
+@pytest.mark.parametrize("scale", [0.1, 0.3, 0.7, 1.0, 3.0, 7.0, 13.0, 100.0, 333.3])
+def test_bistatic_theta_on_antenna_axis_is_plus_minus_half_pi_not_nan(scale, sign):
+    # Mục tiêu nằm trên trục dãy anten: sin(theta) = ±1 về lý thuyết; sai số làm tròn có thể
+    # cho |sin(theta)| lớn hơn 1 vài ULP, và arcsin trả NaN nếu không xử lý.
+    axis = np.array([1.0, 1.0, 1.0])
+    pos = GNB_M + sign * scale * axis
+    _, _, theta = bistatic_measurements(pos, np.zeros(3), UES_M, GNB_M, axis)
+    assert np.isfinite(theta)
+    np.testing.assert_allclose(theta, sign * np.pi / 2, rtol=0, atol=1e-6)
+
+
+def test_bistatic_theta_off_axis_is_unchanged():
+    # Góc 30° so với pháp tuyến của dãy anten (trục bắc): sin(theta) = 0,5.
+    pos = GNB_M + np.array([np.sqrt(3.0), 1.0, 0.0]) * 100.0
+    _, _, theta = bistatic_measurements(pos, np.zeros(3), UES_M, GNB_M, np.array([0.0, 1.0, 0.0]))
+    np.testing.assert_allclose(theta, np.pi / 6, rtol=0, atol=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("pos", "axis", "match"),
+    [
+        (GNB_M, np.array([0.0, 1.0, 0.0]), "gNB"),
+        (UES_M[1], np.array([0.0, 1.0, 0.0]), "UE"),
+        (np.array([300.0, 0.0, 100.0]), np.zeros(3), "antenna_axis"),
+    ],
+)
+def test_bistatic_rejects_coincident_station_or_zero_axis(pos, axis, match):
+    with pytest.raises(ValueError, match=match):
+        bistatic_measurements(pos, np.zeros(3), UES_M, GNB_M, axis)

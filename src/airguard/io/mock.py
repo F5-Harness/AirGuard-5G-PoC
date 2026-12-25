@@ -84,17 +84,30 @@ def bistatic_measurements(
 
     Returns:
         ``r_bi`` (m) và ``rdot_bi`` (m/s) shape ``(..., U)``; ``theta`` (rad) shape ``(...)``.
+
+    Raises:
+        ValueError: ``antenna_axis`` là vector 0, hoặc mục tiêu trùng vị trí gNB hay một UE
+            (hướng và ``rdot`` không xác định).
     """
+    axis_norm = np.linalg.norm(antenna_axis)
+    if axis_norm == 0:
+        raise ValueError(f"antenna_axis không được là vector 0, nhận {antenna_axis!r}")
     to_ue = pos[..., np.newaxis, :] - ues
     to_gnb = pos - gnb
     d_ue = np.linalg.norm(to_ue, axis=-1)
     d_gnb = np.linalg.norm(to_gnb, axis=-1)
+    if np.any(d_gnb == 0):
+        raise ValueError("Mục tiêu trùng vị trí gNB: hướng tới và rdot không xác định")
+    if np.any(d_ue == 0):
+        raise ValueError("Mục tiêu trùng vị trí một UE: hướng tới và rdot không xác định")
     r_bi = d_ue + d_gnb[..., np.newaxis]
     rdot_ue = np.einsum("...uk,...k->...u", to_ue, vel) / d_ue
     rdot_gnb = np.einsum("...k,...k->...", to_gnb, vel) / d_gnb
     rdot_bi = rdot_ue + rdot_gnb[..., np.newaxis]
-    sin_theta = to_gnb @ antenna_axis / (d_gnb * np.linalg.norm(antenna_axis))
-    return r_bi, rdot_bi, np.arcsin(sin_theta)
+    sin_theta = to_gnb @ antenna_axis / (d_gnb * axis_norm)
+    # |sin_theta| ≤ 1 theo bất đẳng thức Cauchy-Schwarz, nên phần vượt chỉ là sai số làm tròn
+    # (vài ULP) khi mục tiêu nằm trên trục dãy anten; clip không che giá trị sai nào.
+    return r_bi, rdot_bi, np.arcsin(np.clip(sin_theta, -1.0, 1.0))
 
 
 def zone_polygon_m(zone: dict[str, Any]) -> list[list[float]]:
