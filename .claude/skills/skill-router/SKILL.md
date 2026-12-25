@@ -11,7 +11,7 @@ description: "Chọn đúng skill và luồng làm việc theo TÌNH HUỐNG c�
 
 SOUL.md, AGENTS.md và CONTRIBUTING.md thắng mọi skill. Khi skill bảo làm khác:
 
-- Không tự commit, push hay merge khi người dùng chưa yêu cầu. Không thêm dòng ghi công AI (`Co-Authored-By`…).
+- Không tự commit hay push khi người dùng chưa yêu cầu. Không bao giờ approve hay merge PR. Không thêm dòng ghi công AI (`Co-Authored-By`…).
 - PR chỉ vào `dev`. `finishing-a-development-branch`: chỉ dùng lựa chọn "push và mở PR vào `dev`"; không merge cục bộ vào `dev` hay `main`.
 - Lỗi bắt được: mở GitHub Issue (kiểm tra trùng trước, nhãn `bug` + một nhãn lĩnh vực trong CONTRIBUTING.md mục 3; SOUL.md mục 3).
 - Nơi lưu sản phẩm của skill: bảng ở mục 3, không dùng đường dẫn mặc định của skill (`docs/superpowers/...`).
