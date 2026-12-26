@@ -31,6 +31,8 @@ Bản đồ nền tải từ OpenFreeMap; không có mạng thì hiện nền tr
 
 Nút "Góc nhìn 3D" (hoặc giữ chuột phải kéo) nghiêng bản đồ; khi nghiêng, mỗi UAV có đường gióng xuống mặt đất theo đúng độ cao. Vùng cấm vẫn là đa giác phẳng vì dữ liệu chưa có trần.
 
+Màn **Tín hiệu** đọc `rd_raw`, `rd_svd` và `detections` ghi trong `meta.files`, chỉ tải khi mở màn này. `?fixture` không có bản đồ Range-Doppler nên cần mock hoặc `?run=`. Thang màu (`RD_SCALE_DB`) nằm ở `src/config.ts`. Dữ liệu chưa có phát hiện khi tắt SVD (#71), nên tắt SVD thì chỉ xem được bản đồ gốc.
+
 ## Kiểm tra trước khi push
 
 ```bash

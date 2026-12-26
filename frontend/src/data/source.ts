@@ -6,6 +6,12 @@ import type { Run } from './schema'
 const MOCK_FOLDER = 'data/mock'
 const MOCK_COMMAND = 'uv run python -m airguard.io.mock --out frontend/public/data/mock'
 
+// Thư mục của lần chạy đang mở; null khi dùng ?fixture
+export function runFolder(search: string): string | null {
+  const query = new URLSearchParams(search)
+  return query.has('fixture') ? null : (query.get('run') ?? MOCK_FOLDER)
+}
+
 // Mặc định đọc mock run; ?run=<thư mục> đọc lần chạy khác; ?fixture=1|30 dùng dữ liệu giả.
 // Đọc lỗi thì ném lỗi, không tự quay về fixture.
 export async function loadFromQuery(search: string): Promise<{ run: Run; isFixture: boolean }> {

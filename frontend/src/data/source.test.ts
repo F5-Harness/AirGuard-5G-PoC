@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { loadFromQuery } from './source'
+import { loadFromQuery, runFolder } from './source'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -24,6 +24,12 @@ test('?run= đọc thư mục khác và không gợi ý lệnh sinh mock', async
   const fetched = missing()
   await expect(loadFromQuery('?run=data/s2')).rejects.toThrow(/^(?![\s\S]*airguard\.io\.mock)/)
   expect(fetched).toEqual(['data/s2/meta.json'])
+})
+
+test('màn Tín hiệu đọc cùng thư mục với màn Giám sát; fixture thì không có', () => {
+  expect(runFolder('')).toBe('data/mock')
+  expect(runFolder('?run=data/s2')).toBe('data/s2')
+  expect(runFolder('?fixture=30')).toBeNull()
 })
 
 test('?fixture= phải hỏi rõ', async () => {

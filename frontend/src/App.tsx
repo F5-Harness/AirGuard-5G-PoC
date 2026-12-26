@@ -1,12 +1,15 @@
-import { useEffect } from 'react'
-import { loadFromQuery } from './data/source'
+import { useEffect, useState } from 'react'
+import { loadFromQuery, runFolder } from './data/source'
 import { useRunStore } from './data/store'
 import { Monitor } from './features/monitor/Monitor'
+import { Signal } from './features/signal/Signal'
 import { MapView } from './map/MapView'
 
-const TAB = 'min-h-11 rounded-full px-5 text-sm font-bold disabled:opacity-40'
+const TAB =
+  'min-h-11 cursor-pointer rounded-full px-5 text-sm font-bold aria-[current=page]:bg-accent aria-[current=page]:text-on-accent disabled:cursor-default disabled:opacity-40'
 
 export default function App() {
+  const [screen, setScreen] = useState<'monitor' | 'signal'>('monitor')
   const run = useRunStore((s) => s.run)
   const isFixture = useRunStore((s) => s.isFixture)
   const error = useRunStore((s) => s.error)
@@ -22,7 +25,8 @@ export default function App() {
 
   return (
     <div className="relative h-screen overflow-hidden">
-      {run && (
+      {run && screen === 'signal' && <Signal folder={runFolder(window.location.search)} />}
+      {run && screen === 'monitor' && (
         <main className="absolute inset-0">
           <MapView run={run} />
           <Monitor run={run} />
@@ -35,14 +39,25 @@ export default function App() {
           aria-label="Màn hình"
           className="pointer-events-auto absolute top-5 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full border border-line bg-surface/90 p-1.5"
         >
-          <button type="button" aria-current="page" className={`${TAB} bg-accent text-on-accent`}>
-            Giám sát
-          </button>
-          {['Tín hiệu', 'Phát lại'].map((name) => (
-            <button key={name} type="button" disabled title="Sắp có" className={TAB}>
+          {(
+            [
+              ['monitor', 'Giám sát'],
+              ['signal', 'Tín hiệu'],
+            ] as const
+          ).map(([key, name]) => (
+            <button
+              key={key}
+              type="button"
+              aria-current={screen === key ? 'page' : undefined}
+              onClick={() => setScreen(key)}
+              className={TAB}
+            >
               {name}
             </button>
           ))}
+          <button type="button" disabled title="Sắp có" className={TAB}>
+            Phát lại
+          </button>
         </nav>
         <div className="absolute top-6 right-8 flex max-w-[22rem] flex-wrap justify-end gap-x-3 gap-y-1 text-xs text-muted">
           <p className="font-bold text-ink">

@@ -34,7 +34,19 @@ test('mặc định đọc mock và ghi rõ là mô phỏng, dữ liệu mẫu, 
   expect(screen.getByText('Dữ liệu mô phỏng')).toBeDefined()
   expect(screen.getByText('Dữ liệu mẫu (mock)')).toBeDefined()
   expect(screen.getByText(/Vùng cấm tạm/)).toBeDefined()
-  expect(screen.getByRole('button', { name: 'Tín hiệu' })).toHaveProperty('disabled', true)
+  expect(screen.getByRole('button', { name: 'Phát lại' })).toHaveProperty('disabled', true)
+})
+
+test('chuyển sang Tín hiệu rồi quay lại vẫn giữ thời điểm và mục tiêu đang chọn', async () => {
+  await openAtEnd()
+  fireEvent.click(screen.getByRole('button', { name: 'Tín hiệu' }))
+  expect(screen.getByRole('button', { name: 'Tín hiệu' }).getAttribute('aria-current')).toBe('page')
+  expect(screen.queryByText('bản đồ')).toBeNull()
+  expect(screen.getByText(/fixture không có bản đồ Range-Doppler/)).toBeDefined()
+  expect(screen.getByText('Dữ liệu mô phỏng')).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'Giám sát' }))
+  expect(screen.getByText('01:00 / 01:00')).toBeDefined()
+  expect(screen.getByRole('heading', { name: 'UAV-01 đang chọn' })).toBeDefined()
 })
 
 // mở fixture 30 UAV, dừng phát và xem thời điểm cuối

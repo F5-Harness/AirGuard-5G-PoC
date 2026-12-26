@@ -1,6 +1,6 @@
 import { Meta, parseFile, parseRun, type Run } from './schema'
 
-async function fetchJson(url: string): Promise<unknown> {
+export async function fetchJson(url: string): Promise<unknown> {
   const response = await fetch(url)
   if (!response.ok) throw new Error(`Không tải được ${url}: HTTP ${response.status}`)
   try {
