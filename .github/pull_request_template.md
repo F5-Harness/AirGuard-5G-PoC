@@ -6,7 +6,7 @@ Closes #
 
 <!-- PR này làm gì, vì sao cần. Một hai câu là đủ. -->
 
-## Mức rủi ro ([docs/TESTING.md](https://github.com/F5-Harness/AirGuard-5G-PoC/blob/dev/docs/TESTING.md) mục 4)
+## Mức rủi ro ([docs/TESTING.md](https://github.com/F5-Harness/Si-Cong-Nong-Thuong-Binh/blob/dev/docs/TESTING.md) mục 4)
 
 - [ ] **D** – chỉ tài liệu
 - [ ] **T** – chỉ test

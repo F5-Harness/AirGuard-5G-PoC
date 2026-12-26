@@ -30,4 +30,4 @@ Thư mục dùng khi có nội dung:
 | `docs/architecture/` | Sơ đồ C4 (Mermaid), sơ đồ tương tác trong `interactive/` |
 | `docs/plans/` | Kế hoạch làm việc của từng người, **không commit** |
 
-Lỗi và việc cần làm: [GitHub Issues](https://github.com/F5-Harness/AirGuard-5G-PoC/issues). Kết quả test, review, số liệu: comment trong PR hoặc issue, không tạo file báo cáo trong repo.
+Lỗi và việc cần làm: [GitHub Issues](https://github.com/F5-Harness/Si-Cong-Nong-Thuong-Binh/issues). Kết quả test, review, số liệu: comment trong PR hoặc issue, không tạo file báo cáo trong repo.
