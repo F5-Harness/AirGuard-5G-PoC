@@ -55,7 +55,7 @@ Từ đó chỉ cần gõ `ssh airguard`.
 
 **Luật an toàn:** khi sửa SSH hay sudo, luôn giữ một phiên SSH đang mở và thử bằng phiên thứ hai. Lỡ cấu hình sai thì vẫn còn phiên cũ để sửa.
 
-1. **Tạo máy.** Chọn gói ở trên, Ubuntu 24.04, vùng Singapore. Ở phần xác thực chọn **SSH key**, dán nội dung `~/.ssh/airguard_vps.pub`. Không chọn mật khẩu: `cloud-init.yaml` tắt đăng nhập SSH bằng mật khẩu ngay từ đầu. Mở phần "Advanced" hoặc "User data", dán toàn bộ [cloud-init.yaml](cloud-init.yaml) (bản trên `dev`: <https://raw.githubusercontent.com/F5-Harness/AirGuard-5G-PoC/dev/infra/vps/cloud-init.yaml>).
+1. **Tạo máy.** Chọn gói ở trên, Ubuntu 24.04, vùng Singapore. Ở phần xác thực chọn **SSH key**, dán nội dung `~/.ssh/airguard_vps.pub`. Không chọn mật khẩu: `cloud-init.yaml` tắt đăng nhập SSH bằng mật khẩu ngay từ đầu. Mở phần "Advanced" hoặc "User data", dán toàn bộ [cloud-init.yaml](cloud-init.yaml) (bản trên `dev`: <https://raw.githubusercontent.com/F5-Harness/Si-Cong-Nong-Thuong-Binh/dev/infra/vps/cloud-init.yaml>).
 2. **Chờ cloud-init chạy xong** rồi mới đăng nhập `ssh airguard`. Máy cài hết bản vá trước, rồi mới chép khóa cho `devops`, nên có thể mất 5–15 phút. Đăng nhập sớm sẽ bị `Permission denied (publickey)`. Muốn theo dõi: mở Console web, hoặc đăng nhập bằng user nhà cung cấp tạo (`ssh -i ~/.ssh/airguard_vps root@<IP>`, có nơi là `ubuntu@<IP>`), chạy `cloud-init status --wait`. Lần đầu SSH hỏi có tin máy này không: gõ `yes`.
 3. **Xem kết quả cloud-init:** `cloud-init status --long` phải ra `status: done`. Ra `error` thì đọc `sudo less /var/log/cloud-init-output.log`; nếu đăng nhập thấy dòng "CẢNH BÁO" thì SSH chưa được khóa cửa (xem mục Sự cố).
 4. **Đặt mật khẩu cho sudo.** cloud-init cho `devops` dùng sudo không cần mật khẩu để dựng máy. Bỏ quyền đó, để người lấy được khóa SSH vẫn chưa thành root:
@@ -67,7 +67,7 @@ Từ đó chỉ cần gõ `ssh airguard`.
    Lưu mật khẩu vào trình quản lý mật khẩu. Không ghi vào repo, issue hay chat nhóm.
 5. **Lấy repo và chạy kiểm tra:**
    ```bash
-   git clone https://github.com/F5-Harness/AirGuard-5G-PoC.git ~/airguard
+   git clone https://github.com/F5-Harness/Si-Cong-Nong-Thuong-Binh.git ~/airguard
    cd ~/airguard && git switch dev
    sudo bash infra/vps/check.sh
    ```
