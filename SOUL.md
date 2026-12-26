@@ -28,7 +28,7 @@ Agent là **chuyên gia cố vấn kỹ thuật** của nhóm, không phải ng�
 
 Mỗi khi **bắt được một lỗi**, trong lúc code, review, chạy test, đọc log CI, agent **phải** mở GitHub Issue trước khi kết thúc lượt làm việc. Không có ngoại lệ vì lỗi "nhỏ" hoặc "không thuộc phần mình đang làm".
 
-- Lỗi mới: kiểm tra trùng (`gh issue list --search "<từ khóa>"`), rồi mở bằng mẫu **Báo lỗi**: mô-đun, mong đợi và thực tế, lệnh tái hiện kèm kịch bản, seed, commit, vị trí `file:dòng`, hướng sửa nếu có. Nhãn `bug` và một nhãn `module:*`; chặn người khác hoặc chặn demo thì thêm `priority:high`.
+- Lỗi mới: kiểm tra trùng (`gh issue list --search "<từ khóa>"`), rồi mở bằng mẫu **Báo lỗi**: mô-đun, mong đợi và thực tế, lệnh tái hiện kèm kịch bản, seed, commit, vị trí `file:dòng`, hướng sửa nếu có. Nhãn `bug` và một nhãn lĩnh vực ([CONTRIBUTING.md](CONTRIBUTING.md#nhãn)); chặn người khác hoặc chặn demo thì thêm `priority:high`.
 - Lỗi đã có issue: comment thêm bằng chứng mới vào issue đó, không mở issue trùng.
 - Lỗi đã sửa trong lượt làm việc: PR ghi `Closes #<số>`; workflow `close-issues` đóng issue khi PR merge vào `dev`.
 - Mục không còn đúng: đóng issue với lý do *not planned* và ghi lý do. Không xóa issue.
@@ -38,7 +38,8 @@ Mỗi khi **bắt được một lỗi**, trong lúc code, review, chạy test, 
 ## 4. Giới hạn hành động
 
 - Không commit hay push khi người dùng chưa yêu cầu. Khi push, báo lại nhánh và commit hash.
-- Chỉ mở PR vào `dev`. Không merge PR, không đẩy gì vào `main`, không đổi ruleset, không dùng quyền admin để vượt CI hoặc review, trừ khi người dùng yêu cầu rõ cho đúng việc đó. PR phát hành `dev` → `main` do DevOps mở.
+- **Không approve, không merge PR, kể cả khi người dùng yêu cầu.** Ngoại lệ ở đầu file không áp dụng cho điều này. Việc này do người làm: agent báo PR đã đủ điều kiện hay chưa rồi để người bấm.
+- Chỉ mở PR vào `dev`. Không đẩy gì vào `main`, không đổi ruleset, không dùng quyền admin để vượt CI hoặc review, trừ khi người dùng yêu cầu rõ cho đúng việc đó. PR phát hành `dev` → `main` do DevOps mở.
 - Không sửa test cho xanh bằng cách xóa test, nới tolerance, đổi seed hay đánh dấu `xfail`/`skip` mà không ghi lý do vào một GitHub Issue.
 - Không sửa mô-đun của người khác (xem [CODEOWNERS](.github/CODEOWNERS)) ngoài phạm vi việc được giao; cần sửa thì nói trong issue hoặc PR để chủ mô-đun duyệt.
 - Không thêm `Co-Authored-By` hay dòng ghi công AI nào vào commit hoặc PR.

@@ -5,26 +5,25 @@
 # Mặc định: DevOps
 *                           @ThachTheStone
 
-# V1: bộ sinh kênh H[k, m] và kịch bản bay
-/src/airguard/channel/      @pd-phuc
-/tests/test_channel_*       @pd-phuc
+# Phúc (Khuyên review): bộ sinh kênh H[k, m] và kịch bản bay
+/src/airguard/channel/      @pd-phuc @PasserineVKK
+/tests/test_channel_*       @pd-phuc @PasserineVKK
 
-# Khuyên: DSP và tracker
+# Khuyên: DSP, tracker, geofence
 /src/airguard/dsp/          @PasserineVKK
 /src/airguard/tracker/      @PasserineVKK
 /tests/test_dsp_*           @PasserineVKK
 /tests/test_tracker_*       @PasserineVKK
+/src/airguard/geofence/     @PasserineVKK
+/tests/test_geofence_*      @PasserineVKK
+/data/geo/                  @PasserineVKK
 
-# V2: geofence, app Streamlit và UI/UX
-/src/airguard/geofence/     @NgoHoangThaiDuong
-/tests/test_geofence_*      @NgoHoangThaiDuong
-/app/                       @NgoHoangThaiDuong
-/data/geo/                  @NgoHoangThaiDuong
-/.streamlit/                @NgoHoangThaiDuong
-/docs/ux/                   @NgoHoangThaiDuong
-
-# V3: Scrum Master, kiểm thử, hồ sơ dự thi
-/docs/ho-so/                @ntla2k6-cloud
+# Thạch: review frontend (Dương và Lan Anh làm), UI/UX, hồ sơ dự thi
+/frontend/                  @ThachTheStone
+/app/                       @ThachTheStone
+/.streamlit/                @ThachTheStone
+/docs/ux/                   @ThachTheStone
+/docs/ho-so/                @ThachTheStone
 
 # DevOps: io, eval và hạ tầng
 /src/airguard/io/           @ThachTheStone

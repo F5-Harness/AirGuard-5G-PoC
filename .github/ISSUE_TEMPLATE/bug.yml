@@ -6,7 +6,16 @@ body:
     id: module
     attributes:
       label: Mô-đun
-      options: [channel, dsp, tracker, geofence, io, eval, app, infra / DevOps, chưa rõ]
+      options: [channel, dsp, tracker, geofence, io, eval, frontend, app, infra / DevOps, chưa rõ]
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Nhãn lĩnh vực
+      description: GitHub không tự gắn nhãn theo lựa chọn này. Mở issue xong, gắn đúng nhãn đã chọn. Ý nghĩa từng nhãn ở CONTRIBUTING.md mục 3.
+      multiple: true
+      options: ["UX", "docs:srs", "docs:research", "docs:ho-so-du-thi", "docs:system", "docs:ui-ux", "frontend", "backend", "database", "science:channel", "science:dsp", "science:tracker", "science:geofence"]
     validations:
       required: true
   - type: textarea

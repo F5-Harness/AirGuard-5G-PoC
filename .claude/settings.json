@@ -43,7 +43,23 @@
       "Read(./.env.*)",
       "Read(./.streamlit/secrets.toml)",
       "Bash(git push --force *)",
-      "Bash(git push -f *)"
+      "Bash(git push -f *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh pr review *--approve*)",
+      "Bash(gh pr review * -a*)",
+      "Bash(gh pr review -a*)",
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *mergePullRequest*)",
+      "Bash(gh api *enablePullRequestAutoMerge*)",
+      "Bash(gh api *APPROVE*)",
+      "PowerShell(gh pr merge *)",
+      "PowerShell(gh pr review *--approve*)",
+      "PowerShell(gh pr review * -a*)",
+      "PowerShell(gh pr review -a*)",
+      "PowerShell(gh api *pulls/*/merge*)",
+      "PowerShell(gh api *mergePullRequest*)",
+      "PowerShell(gh api *enablePullRequestAutoMerge*)",
+      "PowerShell(gh api *APPROVE*)"
     ]
   },
   "hooks": {
