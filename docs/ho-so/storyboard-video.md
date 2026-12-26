@@ -78,10 +78,11 @@ Danh sách này là phạm vi UI tối thiểu cho video. Phần không có ở 
 
 Màn Phát lại không có cảnh riêng; dùng để tua tới đúng thời điểm khi quay cảnh 4–6.
 
-**Phương án dự phòng:**
+**Phương án dự phòng.** Đề xuất mốc chốt: **tối 28/12**. Tới lúc đó hành lang 3D hoặc màn Tín hiệu chưa chạy thì dùng phương án dưới đây, để còn ngày 29/12 chuẩn bị và 30/12 quay.
 
 - Chưa kịp hành lang 3D: cảnh 6 dùng hình động tự làm, ghi chữ "minh họa".
-- Màn Tín hiệu chưa xong: cảnh 3 dùng hai ảnh Range-Doppler xuất từ Python.
+- Cảnh 3: chuẩn bị ngay hai ảnh Range-Doppler trước và sau SVD xuất từ Python, vì chưa có màn Tín hiệu (PR #62) và việc xuất bản đồ từ pipeline (#71) chưa xếp lịch.
+- Phải quay cảnh 4–6 bằng mock: ghi rõ trên hình là dữ liệu giả và sửa lời cả ba cảnh. Mock chỉ có một lớp vùng: Cảnh báo hiện khi UAV còn ở ngoài, cách vùng không quá 250 m; vào vùng là Khẩn ngay.
 - Số liệu chưa có: bỏ cảnh 7, video còn 2 phút 10 giây, vẫn đủ 2 phút.
 
 ## Yêu cầu khi quay và dựng
@@ -95,6 +96,6 @@ Màn Phát lại không có cảnh riêng; dùng để tua tới đúng thời �
 ## Cần chốt
 
 - [ ] Điều kiện 3 mức cảnh báo. Storyboard đang theo đề xuất của Khuyên ở PR #43: Theo dõi (ngoài vùng cấm bay), Cảnh báo (trong vùng cấm bay), Khẩn (trong hoặc sắp vào hành lang)
-- [ ] V2: màn Tín hiệu và hành lang cất hạ cánh có kịp trước khi đóng băng tính năng 29/12 không
-- [ ] V1: kịch bản nào có UAV đi qua đủ 3 mức để quay cảnh 4–6
+- [ ] V2: đồng ý chuẩn bị ảnh Python cho cảnh 3 và mốc chốt phương án dự phòng tối 28/12
+- [ ] V1: kịch bản để quay cảnh 4–6, bắt đầu ngoài ranh giới sân bay rồi đi vào hành lang (#59). S1 chưa dùng được: UAV ở trong ranh giới suốt 60 giây, nên không có mức Theo dõi. Cần kiểm lại giới hạn Doppler (tốc độ dưới khoảng 8 m/s) và tầm đo
 - [ ] Ai thu giọng, ai dựng video
