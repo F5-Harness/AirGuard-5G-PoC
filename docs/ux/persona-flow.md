@@ -65,7 +65,7 @@ flowchart TD
 | Phát hiện | Hiện mục tiêu mới trên bản đồ | Nhận biết có mục tiêu | Giám sát |
 | Theo dõi | Cập nhật vị trí, độ cao, quỹ đạo, hướng, tốc độ | Chọn mục tiêu để xem chi tiết | Giám sát |
 | Cảnh báo | Hiện mức cảnh báo và gợi ý hành động | Mức Cảnh báo: xác nhận và chuẩn bị báo cáo. Mức Khẩn: xác nhận và báo P2 ngay | Giám sát |
-| Xác nhận, ghi nhận | Lưu thời điểm, mức cảnh báo, trạng thái xác nhận | Bấm xác nhận; ghi kết quả khi sự kiện kết thúc | Giám sát |
+| Xác nhận, ghi nhận | Lưu thời điểm, mức cảnh báo, trạng thái xác nhận | Bấm Xác nhận hoặc Báo giả; ghi kết quả khi sự kiện kết thúc (bước tiếp theo, chưa làm trong PoC) | Giám sát |
 | Xem lại | Phát lại theo thanh thời gian | Chọn kịch bản, tua tới lúc có cảnh báo | Kịch bản / phát lại |
 
 Màn Phân tích tín hiệu phục vụ nhóm kỹ thuật và phần trình bày, không nằm trong luồng của P1 và P2.
@@ -85,20 +85,20 @@ Khi nhiều điều kiện cùng đúng thì lấy mức cao nhất. Độ cao q
 Trường hợp cần thể hiện rõ:
 
 - **Mất dấu:** đây là hành vi hiển thị của giao diện, không phải trạng thái trong dữ liệu. [Hợp đồng dữ liệu](../data-contract.md) không có cột `lost`: track không có dòng ở CPI đang xem là chưa khởi tạo hoặc đã mất. Khi một track vừa biến mất, giao diện:
-  - giữ bóng mờ ở vị trí cuối trong N giây hoặc tới hết lượt phát lại (N đặt trong cấu hình giao diện), phân biệt rõ với vị trí hiện tại;
-  - gắn nhãn "Mất dấu lúc HH:MM:SS";
+  - giữ bóng mờ ở vị trí cuối tới hết lượt phát lại, phân biệt rõ với vị trí hiện tại;
+  - gắn nhãn "Mất dấu từ MM:SS", tính từ đầu lượt chạy (dữ liệu không có giờ thực);
   - không tự nối với track mới khi xuất hiện `track_id` mới.
 
   Mất dấu không có nghĩa là an toàn.
 - **Nhiều mục tiêu:** mục tiêu có mức cao nhất đứng đầu danh sách.
+- **Dữ liệu giả (mock):** mock chỉ có một lớp vùng, nên mức Cảnh báo hiện khi UAV còn ở ngoài vùng (cách không quá 250 m) và vào vùng là Khẩn ngay. Đây không phải lỗi giao diện; mô hình hai lớp có khi `geofence` thật xong (#84).
 - **Dữ liệu mô phỏng:** giao diện luôn có nhãn "Dữ liệu mô phỏng".
 
 ## Phạm vi PoC
 
-Ưu tiên cho video demo: bản đồ, quỹ đạo, mức cảnh báo, bảng cảnh báo. Nút xác nhận và ghi nhận nằm trong luồng nhưng **cần V2 xác nhận có kịp làm không**; nếu không kịp thì thể hiện trong wireframe và ghi là bước tiếp theo.
+Ưu tiên cho video demo: bản đồ, quỹ đạo, mức cảnh báo, bảng cảnh báo, nút Xác nhận và Báo giả (PR #62). Ghi kết quả khi sự kiện kết thúc là bước tiếp theo, chưa làm trong PoC.
 
 ## Cần chốt
 
-- [ ] Cách hiển thị "Mất dấu" và giá trị N (V2, Tech Lead)
-- [ ] Có làm nút xác nhận, ghi nhận trong PoC không (V2)
+- [ ] V2 xác nhận cách hiển thị "Mất dấu" (Tech Lead đã chốt ở PR #43)
 - [ ] Tech Lead duyệt tài liệu
