@@ -2,7 +2,7 @@
 
 **Trạng thái:** bản nháp, chờ Tech Lead và V2 duyệt (#22). Quay ngày 30/12 (#36).
 
-Tổng thời lượng: **2 phút 30 giây**, 8 cảnh (giới hạn 2–3 phút theo [checklist](checklist.md), chờ đối chiếu với thể lệ gốc). Màn hình theo wireframe: [Giám sát](../ux/01-giam-sat.png), [Tín hiệu](../ux/02-phan-tich-tin-hieu.png), [Phát lại](../ux/03-phat-lai.png).
+Tổng thời lượng: **2 phút 40 giây**, 8 cảnh (đề án của BTC, mục 6.1: 2–3 phút, giải thích vấn đề, giải pháp, phần đóng góp của đội và nội dung đã kiểm thử). Màn hình theo wireframe: [Giám sát](../ux/01-giam-sat.png), [Tín hiệu](../ux/02-phan-tich-tin-hieu.png), [Phát lại](../ux/03-phat-lai.png).
 
 ## Tóm tắt
 
@@ -15,7 +15,7 @@ Tổng thời lượng: **2 phút 30 giây**, 8 cảnh (giới hạn 2–3 phút
 | 5 | 1:15–1:30 | 15 s | UAV vào vùng cấm bay | Màn Giám sát, mức Cảnh báo |
 | 6 | 1:30–1:55 | 25 s | UAV vào hành lang cất hạ cánh | Màn Giám sát, mức Khẩn |
 | 7 | 1:55–2:15 | 20 s | Số liệu | Bảng số liệu |
-| 8 | 2:15–2:30 | 15 s | Giới hạn và bước tiếp theo | Khung chữ, tên đội |
+| 8 | 2:15–2:40 | 25 s | Đóng góp của đội, giới hạn và bước tiếp theo | Khung chữ, tên đội |
 
 ## Lời thoại nháp
 
@@ -56,10 +56,10 @@ Tổng thời lượng: **2 phút 30 giây**, 8 cảnh (giới hạn 2–3 phút
 
 Chỉ điền số từ kết quả thí nghiệm thật (tối 29/12). Không lấy số từ mock run.
 
-### Cảnh 8. Giới hạn và bước tiếp theo
+### Cảnh 8. Đóng góp của đội, giới hạn và bước tiếp theo
 
-- **Hình:** ba dòng chữ ngắn, sau đó là tên đội.
-- **Lời:** "Đây mới là kết quả mô phỏng. Bước tiếp theo là thử với tín hiệu 5G thật, khi có đủ giấy phép. AirGuard: thêm một lớp cảnh báo cho bầu trời sân bay."
+- **Hình:** một dòng cho mỗi phần việc của đội, ba dòng chữ ngắn về giới hạn và bước tiếp theo, sau đó là tên đội.
+- **Lời:** "Nhóm năm sinh viên tự xây dựng bộ mô phỏng, phần xử lý tín hiệu và giao diện, có AI hỗ trợ lập trình. Đây mới là kết quả mô phỏng. Bước tiếp theo là thử với tín hiệu 5G thật, khi có đủ giấy phép. AirGuard: thêm một lớp cảnh báo cho bầu trời sân bay."
 
 ## Màn hình và trạng thái app bắt buộc
 
@@ -83,7 +83,7 @@ Màn Phát lại không có cảnh riêng; dùng để tua tới đúng thời �
 - Chưa kịp hành lang 3D: cảnh 6 dùng hình động tự làm, ghi chữ "minh họa".
 - Cảnh 3: chuẩn bị ngay hai ảnh Range-Doppler trước và sau SVD xuất từ Python, vì chưa có màn Tín hiệu (PR #62) và việc xuất bản đồ từ pipeline (#71) chưa xếp lịch.
 - Phải quay cảnh 4–6 bằng mock: ghi rõ trên hình là dữ liệu giả và sửa lời cả ba cảnh. Mock chỉ có một lớp vùng: Cảnh báo hiện khi UAV còn ở ngoài, cách vùng không quá 250 m; vào vùng là Khẩn ngay.
-- Số liệu chưa có: bỏ cảnh 7, video còn 2 phút 10 giây, vẫn đủ 2 phút.
+- Số liệu chưa có: bỏ cảnh 7, video còn 2 phút 20 giây, vẫn đủ 2 phút.
 
 ## Yêu cầu khi quay và dựng
 
