@@ -1,0 +1,153 @@
+#cloud-config
+# Dựng VPS AirGuard lần đầu trên Ubuntu 24.04 LTS: chép toàn bộ file này vào ô "User data"
+# (có nhà cung cấp gọi là "Cloud-init" hoặc "Startup script") khi tạo máy.
+# Hướng dẫn từng bước: infra/vps/README.md. Kiểm tra sau khi máy lên: sudo bash infra/vps/check.sh
+#
+# Kết quả: user `devops` đăng nhập bằng khóa SSH, root và mật khẩu bị tắt trên SSH,
+# tường lửa chỉ mở 22/tcp, fail2ban chặn IP dò mật khẩu, máy tự cài bản vá bảo mật.
+
+hostname: airguard-vps
+timezone: Asia/Ho_Chi_Minh
+
+# Giữ nguyên khóa SSH nhà cung cấp gắn cho root (khóa bạn chọn trên trang tạo máy), để bước
+# runcmd chép sang devops. Đăng nhập root qua SSH bị tắt ở runcmd, sau khi devops đã có khóa.
+# Đừng đổi thành true: khi đó cloud-init gắn tiền tố command="..." vào khóa của root, runcmd bỏ
+# qua các dòng đó, và devops có thể không còn khóa nào.
+disable_root: false
+# Tắt đăng nhập SSH bằng mật khẩu ngay từ lần khởi động đầu. Lúc tạo máy phải chọn "SSH key";
+# chọn "mật khẩu" thì chỉ còn vào được qua Console web của nhà cung cấp.
+ssh_pwauth: false
+
+users:
+  - default
+  - name: devops
+    gecos: AirGuard DevOps
+    groups: [sudo]
+    shell: /bin/bash
+    lock_passwd: true
+    # Chỉ để dựng máy lần đầu. README bước 1.4 đặt mật khẩu sudo rồi bỏ NOPASSWD.
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    # Nhà cung cấp không gắn khóa cho root: bỏ dấu # hai dòng dưới, dán khóa CÔNG KHAI của bạn
+    # (nội dung file ~/.ssh/airguard_vps.pub, một dòng bắt đầu bằng ssh-ed25519).
+    # ssh_authorized_keys:
+    #   - ssh-ed25519 AAAA... airguard-vps
+
+package_update: true
+package_upgrade: true
+packages:
+  - ufw
+  - fail2ban
+  - unattended-upgrades
+  - git
+  - make
+  - curl
+  - ca-certificates
+  - htop
+
+# 2 GB swap để build Docker hay frontend không bị hết RAM giữa chừng.
+swap:
+  filename: /swapfile
+  size: 2147483648
+  maxsize: 2147483648
+
+write_files:
+  # Chưa áp dụng ngay: runcmd chỉ chép vào /etc/ssh/sshd_config.d/ khi devops đã có khóa,
+  # để không tự khóa mình ở ngoài.
+  - path: /etc/airguard/sshd-hardening.conf
+    permissions: "0644"
+    content: |
+      # AirGuard: chỉ user devops, chỉ đăng nhập bằng khóa SSH.
+      # Tên file bắt đầu bằng 10- để đứng trước 50-cloud-init.conf: với hầu hết tùy chọn, sshd
+      # lấy giá trị gặp đầu tiên. Riêng AllowUsers cộng dồn qua mọi file; check.sh kiểm việc này.
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      AuthenticationMethods publickey
+      AllowUsers devops
+      MaxAuthTries 3
+      LoginGraceTime 30
+      X11Forwarding no
+      AllowAgentForwarding no
+      # Cho phép `ssh -L` để xem app chạy trên VPS mà không phải mở thêm cổng, nhưng chỉ tới
+      # chính VPS: không dùng VPS làm bàn đạp sang máy khác hay dịch vụ metadata của nhà cung cấp.
+      AllowTcpForwarding local
+      PermitOpen localhost:* 127.0.0.1:*
+      AllowStreamLocalForwarding no
+
+  - path: /etc/fail2ban/jail.local
+    permissions: "0644"
+    content: |
+      [sshd]
+      enabled = true
+      # Gói fail2ban của Ubuntu 24.04 đã đặt sẵn backend này (jail.d/defaults-debian.conf);
+      # ghi lại để file này đủ nghĩa khi đọc một mình.
+      backend = systemd
+      maxretry = 5
+      findtime = 10m
+      bantime = 1h
+
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    permissions: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+  - path: /etc/apt/apt.conf.d/52airguard-unattended
+    permissions: "0644"
+    content: |
+      // Không tự khởi động lại: máy có thể đang đo hiệu năng hoặc chạy demo.
+      // check.sh báo WARN khi cần reboot để áp bản vá kernel.
+      Unattended-Upgrade::Automatic-Reboot "false";
+
+runcmd:
+  - |
+    set -eu
+    # 1. Tường lửa trước tiên, để máy không nằm trên Internet mà thiếu tường lửa nếu bước sau lỗi.
+    #    Chặn mọi kết nối vào, trừ SSH (giới hạn tốc độ mở kết nối). Luật 22 có trước khi bật.
+    ufw default deny incoming
+    ufw default allow outgoing
+    ufw limit 22/tcp comment 'SSH'
+    ufw --force enable
+
+    # 2. fail2ban, và tự cài bản vá: apt-daily.timer tải danh sách gói, apt-daily-upgrade.timer
+    #    chạy unattended-upgrade. (unattended-upgrades.service chỉ chạy lúc tắt máy.)
+    systemctl enable fail2ban
+    systemctl restart fail2ban
+    systemctl enable --now apt-daily.timer apt-daily-upgrade.timer
+
+    # 3. Gom khóa SSH cho devops: khóa nhà cung cấp gắn cho root (hoặc cho user ubuntu ở nơi
+    #    dùng user mặc định của Ubuntu), cộng khóa dán ở trên (nếu có). Chỉ lấy dòng bắt đầu
+    #    bằng loại khóa; dòng có tiền tố như command="..." bị bỏ qua.
+    install -d -m 700 -o devops -g devops /home/devops/.ssh
+    touch /home/devops/.ssh/authorized_keys
+    for src in /root/.ssh/authorized_keys /home/ubuntu/.ssh/authorized_keys; do
+      if [ -s "$src" ]; then
+        awk '/^(ssh-(ed25519|rsa)|ecdsa-sha2-|sk-)/' "$src" >> /home/devops/.ssh/authorized_keys
+      fi
+    done
+    sort -u -o /home/devops/.ssh/authorized_keys /home/devops/.ssh/authorized_keys
+    chown devops:devops /home/devops/.ssh/authorized_keys
+    chmod 600 /home/devops/.ssh/authorized_keys
+
+    # 4. Khóa cửa SSH, chỉ khi devops đã có khóa. Lỗi thì để SSH như cũ, ghi cảnh báo và thoát
+    #    mã khác 0 để `cloud-init status` báo error.
+    abort() {
+      printf '%s\n' "CẢNH BÁO: $1" "SSH CHƯA được khóa cửa. Xem infra/vps/README.md, mục Sự cố." \
+        > /etc/motd
+      exit 1
+    }
+    grep -qE '^(ssh-(ed25519|rsa)|ecdsa-sha2-|sk-)' /home/devops/.ssh/authorized_keys ||
+      abort "devops chưa có khóa SSH."
+    install -m 644 /etc/airguard/sshd-hardening.conf /etc/ssh/sshd_config.d/10-airguard.conf
+    # Ubuntu 24.04 chỉ tạo /run/sshd khi ssh.service chạy (ssh.socket bật service ở kết nối đầu
+    # tiên). Thiếu thư mục này thì sshd -t báo lỗi dù cấu hình đúng.
+    install -d -m 0755 /run/sshd
+    if ! sshd -t; then
+      rm -f /etc/ssh/sshd_config.d/10-airguard.conf
+      abort "sshd -t báo lỗi cấu hình, đã gỡ /etc/ssh/sshd_config.d/10-airguard.conf."
+    fi
+    systemctl try-reload-or-restart ssh
+
+    date --iso-8601=seconds > /etc/airguard/bootstrap-done
+
+final_message: "AirGuard: cloud-init chạy xong sau $UPTIME giây. Xem kết quả: cloud-init status --long"
