@@ -4,9 +4,9 @@ scenario:
   name: "S1"
   description: "Một UAV bay thẳng từ ngoài vùng cấm vào hành lang cất hạ cánh"
   duration_s: 60.0
-  uav:                              # TẠM: hướng bay chờ đa giác vùng cấm (#28)
-    start_m: [800.0, 0.0, 120.0]
-    velocity_mps: [-7.0, 0.0, 0.0]
+  uav:                              # TẠM: vùng cấm theo ranh giới sân bay (#69), kích thước hành lang chờ #84
+    start_m: [400.0, 680.0, 120.0]
+    velocity_mps: [-2.0, -6.7, 0.0]
 
 # Ví dụ ghi đè một khóa trong base.yaml:
 # run:

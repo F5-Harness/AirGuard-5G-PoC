@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from scipy.constants import c
 
 from airguard.channel.trajectory import scenario_trajectory, trajectory
@@ -28,16 +29,26 @@ def test_trajectory_many_times_returns_one_row_per_time():
     np.testing.assert_allclose(velocity, [VELOCITY, VELOCITY, VELOCITY])
 
 
-def test_scenario_s1_start_and_end_match_config(config_dir):
-    cfg = load_scenario("S1", config_dir)
+@pytest.mark.parametrize(
+    ("name", "start", "end"),
+    [
+        ("S1", (400, 680, 120), (280, 278, 120)),
+        ("S2", (1250, 1250, 100), (830, 1250, 100)),
+        ("S3", (430, 540, 60), (274, 450, 60)),
+        ("S4", (780, 110, 100), (420, -10, 100)),
+    ],
+)
+def test_scenario_start_and_end_match_config(config_dir, name, start, end):
+    cfg = load_scenario(name, config_dir)
 
     position, _ = scenario_trajectory(cfg, [0, cfg["scenario"]["duration_s"]])
 
-    np.testing.assert_allclose(position, [(800, 0, 120), (380, 0, 120)], rtol=1e-12)
+    np.testing.assert_allclose(position, [start, end], rtol=1e-12)
 
 
-def test_scenario_s1_speed_is_within_unambiguous_doppler_limit(config_dir):
-    cfg = load_scenario("S1", config_dir)
+@pytest.mark.parametrize("name", ["S1", "S2", "S3", "S4"])
+def test_scenario_speed_is_within_unambiguous_doppler_limit(config_dir, name):
+    cfg = load_scenario(name, config_dir)
     ch = cfg["channel"]
     wavelength = c / ch["carrier_hz"]
     # Biên vận tốc hai trạm không chồng phổ: |rdot_bi| < lambda / (2 * T_SRS) ~ 15.99 m/s.

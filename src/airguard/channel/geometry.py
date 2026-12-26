@@ -45,9 +45,3 @@ def bistatic_geometry(ue: ArrayLike, gnb: ArrayLike, uav: ArrayLike) -> Bistatic
     tau = r_bi / c
 
     return BistaticGeometry(r_tx, r_rx, baseline, r_bi, excess, tau)
-
-
-if __name__ == "__main__":
-    g = bistatic_geometry((0, 0, 2), (240, 0, 25), (160, 50, 120))
-    for name, value in g._asdict().items():
-        print(f"{name} = {value}")
