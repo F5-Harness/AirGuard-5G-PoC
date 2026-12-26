@@ -36,14 +36,14 @@ hotfix/20-... ── PR ─▶ main, rồi cherry-pick sang dev
 ## 2. Lần đầu
 
 ```bash
-git clone https://github.com/F5-Harness/AirGuard-5G-PoC.git
-cd AirGuard-5G-PoC
+git clone https://github.com/F5-Harness/Si-Cong-Nong-Thuong-Binh.git
+cd Si-Cong-Nong-Thuong-Binh
 git switch dev    # main là nhánh mặc định, nhưng việc hằng ngày làm từ dev
 make setup    # cài Python 3.11, thư viện theo uv.lock và hook pre-commit
 make test
 ```
 
-Đã clone từ trước: `git fetch origin && git switch dev`.
+Đã clone từ trước: `git fetch origin && git switch dev`. Bản clone có trước khi repo đổi tên (26/12) vẫn chạy, nhưng nên trỏ `origin` sang tên mới: `git remote set-url origin https://github.com/F5-Harness/Si-Cong-Nong-Thuong-Binh.git`.
 
 ## 3. Mỗi việc
 

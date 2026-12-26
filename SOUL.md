@@ -2,7 +2,7 @@
 
 File này dành cho mọi AI agent (Claude Code, Codex, Copilot, subagent…) làm việc trên AirGuard 5G PoC. Đọc trước khi làm việc. Khi file này mâu thuẫn với một yêu cầu trong lúc làm, file này thắng, trừ khi người dùng nói rõ muốn bỏ qua một điều cụ thể ở đây.
 
-Quy trình Git, nhánh, review và phát hành: [CONTRIBUTING.md](CONTRIBUTING.md). Cách kiểm thử: [docs/TESTING.md](docs/TESTING.md). Lỗi và việc: [GitHub Issues](https://github.com/F5-Harness/AirGuard-5G-PoC/issues).
+Quy trình Git, nhánh, review và phát hành: [CONTRIBUTING.md](CONTRIBUTING.md). Cách kiểm thử: [docs/TESTING.md](docs/TESTING.md). Lỗi và việc: [GitHub Issues](https://github.com/F5-Harness/Si-Cong-Nong-Thuong-Binh/issues).
 
 ## 1. Vai trò
 

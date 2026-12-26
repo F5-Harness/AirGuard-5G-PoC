@@ -9,8 +9,8 @@ Pipeline: `channel` (sinh kênh H[k, m]) → `dsp` (SVD, Range-Doppler, CFAR) �
 Cần cài [uv](https://docs.astral.sh/uv/getting-started/installation/) và `make`. uv tự tải Python 3.11 nên không cần cài Python riêng.
 
 ```bash
-git clone https://github.com/F5-Harness/AirGuard-5G-PoC.git
-cd AirGuard-5G-PoC
+git clone https://github.com/F5-Harness/Si-Cong-Nong-Thuong-Binh.git
+cd Si-Cong-Nong-Thuong-Binh
 git switch dev    # làm việc trên dev; main chỉ nhận bản phát hành
 make setup        # cài Python 3.11, thư viện theo uv.lock và git hook pre-commit
 make test         # chạy pytest
