@@ -44,10 +44,12 @@ Tác giả chọn mức trong template PR; người duyệt sửa nếu thấy s
 |---|---|---|---|
 | **D** – tài liệu | Chỉ `*.md`, `docs/` | Kiểm link tương đối | Đọc nội dung, đối chiếu code |
 | **T** – test | Chỉ `tests/` | Test mới chạy 3 lần đều xanh; mutation check (mục 5) | Test có kiểm đúng điều cần kiểm không |
-| **M** – một mô-đun | Bên trong một mô-đun `src/airguard/<mô-đun>/` hoặc `app/`, không đổi giao diện công khai | `make lint`, `make test`; có test cho phần đổi | Chủ mô-đun: đọc code và test |
-| **X** – liên mô-đun | Đổi giao diện giữa mô-đun, `io/` (schema, config), `config/`, `pyproject.toml`, `uv.lock`, `.github/`, `Dockerfile`, hoặc đổi số liệu đầu ra | Như M, thêm `make check`; số liệu đổi thì bảng trước/sau (mục 5) | Chạy lại "Cách kiểm tra" trên máy mình; báo chủ các mô-đun bị ảnh hưởng |
+| **M** – một mô-đun | Bên trong một mô-đun `src/airguard/<mô-đun>/`, `app/` hoặc `frontend/`, không đổi giao diện công khai | `make lint`, `make test`; `frontend/` thì `npm run lint`, `npm test`, `npm run build`; có test cho phần đổi | Chủ mô-đun: đọc code và test |
+| **X** – liên mô-đun | Đổi giao diện giữa mô-đun, `io/` (schema, config), `config/`, `pyproject.toml`, `uv.lock`, thư viện trong `frontend/package.json`, `.github/`, `Dockerfile`, hoặc đổi số liệu đầu ra | Như M, thêm `make check`; số liệu đổi thì bảng trước/sau (mục 5) | Chạy lại "Cách kiểm tra" trên máy mình; báo chủ các mô-đun bị ảnh hưởng |
 
-**Cờ U** (cộng thêm vào mức): đổi điều người xem app thấy (bố cục, nhãn, biểu đồ, bản đồ, mức cảnh báo hiển thị). PR có ảnh chụp trước/sau đính kèm trong mô tả PR (không commit ảnh vào repo); chủ mô-đun `app` duyệt.
+**Cờ U** (cộng thêm vào mức): đổi điều người xem app thấy (bố cục, nhãn, biểu đồ, bản đồ, mức cảnh báo hiển thị). PR gắn nhãn `UX`, điền "Phiếu UX" trong template và có ảnh chụp trước/sau đính kèm trong mô tả PR (không commit ảnh vào repo). **Người** duyệt UX trên bản chạy thật, không chỉ xem ảnh: Thạch duyệt; PR có commit của Thạch thì Khuyên, Dương hoặc Lan Anh, miễn là người đó không có commit trong PR. Người duyệt comment `UX: Duyệt` hoặc `UX: Yêu cầu sửa` kèm lý do. Đổi giao diện sau khi đã duyệt thì duyệt lại.
+
+**Không tự QA:** PR tính năng hoặc sửa lỗi cần một phiên agent hoặc một người khác với phiên viết code đối chiếu với docs và issue, rồi ghi vào comment PR: commit đã kiểm, yêu cầu nào đạt, yêu cầu nào không, lệnh đã chạy.
 
 ## 5. Bằng chứng trong PR
 
