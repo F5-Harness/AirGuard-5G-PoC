@@ -6,6 +6,7 @@ from airguard.channel.simulate import simulate, steering_vector
 from airguard.io.config import load_scenario
 
 OFF_AXIS_START = [600.0, 300.0, 120.0]
+OFF_AXIS_VELOCITY = [-7.0, 0.0, 0.0]
 
 
 @pytest.fixture
@@ -51,7 +52,8 @@ def theory(cfg, t, ue_id):
     r1, r2 = np.linalg.norm(from_ue), np.linalg.norm(from_gnb)
     baseline = np.linalg.norm(gnb - ue)
     range_rate = velocity @ (from_ue / r1 + from_gnb / r2)
-    return baseline, r1 + r2 - baseline, -range_rate * ch["carrier_hz"] / c
+    center_hz = ch["carrier_hz"] + (ch["num_tones"] - 1) / 2 * ch["tone_spacing_hz"]
+    return baseline, r1 + r2 - baseline, -range_rate * center_hz / c
 
 
 def sin_theta(ch, point):
@@ -70,7 +72,7 @@ def test_simulate_shape_is_ue_antenna_tone_srs(cfg):
 
 
 @pytest.mark.parametrize("ue_id", [0, 1])
-@pytest.mark.parametrize("name", ["S1"])
+@pytest.mark.parametrize("name", ["S1", "S2", "S3", "S4"])
 @pytest.mark.parametrize("t_start", [0.0, 30.0, 59.0])
 def test_simulate_echo_peak_matches_bistatic_range_and_doppler(config_dir, name, t_start, ue_id):
     cfg = load_scenario(name, config_dir)
@@ -120,6 +122,7 @@ def test_steering_vector_rejects_source_at_gnb_and_zero_axis(cfg):
 @pytest.mark.parametrize("side", [1, -1])
 def test_simulate_echo_antenna_phase_matches_arrival_angle(cfg, ue_id, side):
     cfg["scenario"]["uav"]["start_m"] = np.multiply(OFF_AXIS_START, [1, side, 1]).tolist()
+    cfg["scenario"]["uav"]["velocity_mps"] = OFF_AXIS_VELOCITY
     cfg["channel"]["snr_db"] = 30.0
 
     spectrum = range_doppler(simulate(cfg, np.random.default_rng(7))[ue_id])

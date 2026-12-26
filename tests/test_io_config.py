@@ -64,6 +64,17 @@ def test_repo_scenarios_load(config_dir, name):
     assert isinstance(cfg["run"]["seed"], int)
 
 
+@pytest.mark.parametrize("name", ["S1", "S2", "S3", "S4"])
+def test_repo_scenarios_define_duration_and_uav(config_dir, name):
+    scenario = load_scenario(name, config_dir)["scenario"]
+
+    assert scenario["duration_s"] > 0
+    assert set(scenario["uav"]) == {"start_m", "velocity_mps"}
+    assert len(scenario["uav"]["start_m"]) == 3
+    assert len(scenario["uav"]["velocity_mps"]) == 3
+    assert "TODO" not in scenario["description"]
+
+
 def test_scenario_overrides_base(tmp_path):
     (tmp_path / "scenarios").mkdir()
     (tmp_path / "base.yaml").write_text("run:\n  seed: 7\n  cpi_ms: 320\n", encoding="utf-8")

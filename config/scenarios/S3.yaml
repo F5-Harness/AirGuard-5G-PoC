@@ -2,7 +2,11 @@
 scenario:
   id: S3
   name: "S3"
-  description: "TODO: mô tả kịch bản S3"
+  description: "Một UAV bay chậm sát biên hành lang cất hạ cánh"
+  duration_s: 60.0
+  uav:                              # TẠM: giả định hành lang rộng 140 m mỗi bên tim đường băng, chờ #84
+    start_m: [430.0, 540.0, 60.0]
+    velocity_mps: [-2.6, -1.5, 0.0]
 
 # Ví dụ ghi đè một khóa trong base.yaml:
 # run:
