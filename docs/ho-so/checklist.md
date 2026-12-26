@@ -2,9 +2,9 @@
 
 Hạn nộp: **hết ngày 31/12/2026**, nộp trực tuyến tại [revwic.vn](https://revwic.vn/) (giờ chốt chính xác chưa rõ, xem câu hỏi 1). Nhóm đặt mốc xong bản cuối tối 30/12.
 
-> Nguồn: yêu cầu nhóm đã ghi trong các issue hồ sơ (#16, #32, #33, #35, #36, #38, #39). Đã đối chiếu với trang [revwic.vn](https://revwic.vn/) và mẫu WIC-02 của BTC ngày 26/12/2026; **chưa đối chiếu với văn bản thể lệ gốc (PDF)**. Chỗ nào khác thể lệ thì theo thể lệ và sửa file này.
+> Nguồn: yêu cầu nhóm đã ghi trong các issue hồ sơ (#16, #32, #33, #35, #36, #38, #39). Đã đối chiếu ngày 26/12/2026 với trang [revwic.vn](https://revwic.vn/), mẫu WIC-02 và đề án tổ chức cuộc thi (kèm Quyết định 61/QĐ-REV ngày 23/11/2026, mục VI là thể lệ). Chỗ nào khác thể lệ thì theo thể lệ và sửa file này.
 
-- [ ] Đã đối chiếu toàn bộ checklist với thể lệ gốc
+- [x] Đã đối chiếu toàn bộ checklist với thể lệ gốc
 
 ## 1. Thuyết minh ý tưởng (#35)
 
@@ -18,11 +18,11 @@ Hình thức:
 Đủ 9 mục theo mẫu WIC-02 (mục 1-7 là yêu cầu tối thiểu; mẫu thêm mục 8 và 9):
 
 - [ ] 1\. Trang bìa: tên đội, trường, thành viên, nhóm chủ đề, 5 từ khóa, giá trị đề xuất 1 câu (#33)
-- [ ] 2\. Vấn đề và người dùng (#19)
+- [ ] 2\. Vấn đề và người dùng (#19): có nguồn tham khảo; nên có ý kiến từ phỏng vấn hoặc quan sát thật
 - [ ] 3\. Hiện trạng và khoảng trống
 - [ ] 4\. Giải pháp và kiến trúc
 - [ ] 5\. Vai trò của 5G và phương án kết nối: có so sánh 4G/Wi-Fi/NB-IoT và phương án dự phòng (#31)
-- [ ] 6\. Tác động và tính khả thi
+- [ ] 6\. Tác động và tính khả thi: có ước tính thời gian cảnh báo, vùng phủ, chi phí, rủi ro, đối tác
 - [ ] 7\. Kế hoạch kiểm chứng tiếp theo (30-90 ngày)
 - [ ] 8\. Minh chứng và đóng góp của đội
 - [ ] 9\. Tuyên bố trách nhiệm và quyền (#38, #39); có chữ ký đại diện đội
@@ -38,6 +38,7 @@ Ghi rõ loại dữ liệu:
 BTC khuyến khích, không bắt buộc.
 
 - [ ] Dài 2–3 phút
+- [ ] Nêu đủ vấn đề, giải pháp, phần đóng góp của đội và nội dung đã kiểm thử
 - [ ] Có phụ đề
 - [ ] Ảnh và trích dẫn bên ngoài có ghi nguồn
 - [ ] Ghi liên kết và quyền truy cập ở mục 8 của mẫu WIC-02; mở được khi không đăng nhập
@@ -86,7 +87,7 @@ Ngày giờ gửi ghi trong #16. Câu trả lời bên dưới lấy từ trang 
 
 | # | Câu hỏi | Trả lời |
 |---|---|---|
-| 1 | Hạn nộp ngày 31/12 chốt chính xác lúc mấy giờ? | Trang BTC ghi "hết ngày 31/12/2026"; giờ cụ thể chưa có |
+| 1 | Hạn nộp ngày 31/12 chốt chính xác lúc mấy giờ? | Trang BTC ghi "hết ngày 31/12/2026"; đề án cũng không ghi giờ cụ thể |
 | 2 | Hồ sơ nộp qua kênh nào? | Trực tuyến tại revwic.vn |
 | 3 | Trang bìa có tính vào giới hạn 5 trang không? | Có (mẫu WIC-02) |
 | 4 | Video nộp dạng link hay tệp? Dung lượng tối đa bao nhiêu? | Ghi liên kết và quyền truy cập ở mục 8 mẫu WIC-02; dung lượng nếu nộp tệp: chưa có |
