@@ -48,6 +48,8 @@ Tương phản chữ phải từ 4.5:1. `frontend/src/tokens.test.ts` kiểm tra
 
 * Khoảng cách theo thang 4 px của Tailwind: trong thẻ `p-5`, giữa các phần tử `gap-2` đến `gap-4`, lề màn hình `p-8`.
 * Thẻ: `rounded-card`, `border-line`, `shadow-card`. Nhãn và nút: `rounded-full`.
+* Banner Khẩn dùng `shadow-glow`. Thẻ trượt vào bằng `animate-rise`.
+* Mọi chuyển động phải tắt được khi hệ điều hành bật giảm chuyển động (`motion-reduce:`).
 
 ## Chạy
 
@@ -60,3 +62,11 @@ npm --prefix frontend run test
 npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
+
+App đọc mock run trong `frontend/public/data/mock/` (không commit). Sinh bằng lệnh dưới đây, cần code của PR #56 và #61:
+
+```bash
+uv run python -m airguard.io.mock --out frontend/public/data/mock
+```
+
+Dữ liệu theo [docs/data-contract.md](https://github.com/F5-Harness/AirGuard-5G-PoC/blob/feat/60-schema-v2/docs/data-contract.md) `schema_version` 2; bản khác bị từ chối. Thêm vào địa chỉ: `?run=data/<thư mục>` để đọc lần chạy khác; `?fixture=1` hoặc `?fixture=30` để dùng dữ liệu giả nhiều mục tiêu. Bản đồ nền lấy từ [OpenFreeMap](https://openfreemap.org); mất mạng thì app hiện nền trống và báo rõ.
